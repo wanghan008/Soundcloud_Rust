@@ -279,14 +279,16 @@ mod win32 {
         GetCharWidth32W, SelectObject, SetBkMode, SetTextColor, TextOutW, TRANSPARENT,
     };
     use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
+    use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
+        RegisterHotKey, ReleaseCapture, UnregisterHotKey, MOD_ALT, MOD_CONTROL,
+    };
     use windows_sys::Win32::UI::WindowsAndMessaging::{
         AppendMenuW, CreatePopupMenu, CreateWindowExW, DefWindowProcW, DestroyMenu,
         DispatchMessageW, GetCursorPos, GetMessageW, GetWindowLongPtrW, LoadCursorW,
-        PostMessageW, PostQuitMessage, RegisterClassW, RegisterHotKey, ReleaseCapture,
-        SendMessageW, SetLayeredWindowAttributes, SetWindowLongPtrW, SetWindowPos, ShowWindow,
-        TrackPopupMenu, TranslateMessage, UnregisterHotKey, CS_HREDRAW, CS_VREDRAW, CW_USEDEFAULT,
-        GWL_EXSTYLE, HWND_TOPMOST, MF_STRING, MSG, MOD_ALT, MOD_CONTROL, SW_HIDE,
-        SW_SHOWNOACTIVATE, SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
+        PostQuitMessage, RegisterClassW, SendMessageW, SetLayeredWindowAttributes,
+        SetWindowLongPtrW, SetWindowPos, ShowWindow, TrackPopupMenu, TranslateMessage,
+        CS_HREDRAW, CS_VREDRAW, CW_USEDEFAULT, GWL_EXSTYLE, HWND_TOPMOST, MF_STRING, MSG,
+        SW_HIDE, SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
         SWP_NOZORDER, SWP_SHOWWINDOW, TPM_NONOTIFY, TPM_RETURNCMD, WM_CONTEXTMENU,
         WM_DESTROY, WM_HOTKEY, WM_LBUTTONDOWN, WM_NCHITTEST, WM_PAINT, WM_RBUTTONUP,
         WM_TIMER, WNDCLASSW, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW,
