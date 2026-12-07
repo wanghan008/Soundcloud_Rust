@@ -635,7 +635,10 @@ pub fn render_now_playing(ui: &mut Ui, props: NowPlayingProps<'_>) -> NowPlaying
     };
 
     if let Some((panel_rect, active_pane, show_pane_chips)) = side_card_mode {
-        paint_liquid_glass_card(ui.painter(), panel_rect, 16, 0.15, None);
+        // Lyrics mode is intentionally borderless and fully transparent; Up Next keeps its glass card.
+        if active_pane != NowPlayingPane::Lyrics {
+            paint_liquid_glass_card(ui.painter(), panel_rect, 16, 0.15, None);
+        }
 
         let inner = panel_rect.shrink2(vec2(
             if panel_rect.width() < 420.0 { 12.0 } else { 16.0 },
@@ -748,7 +751,9 @@ pub fn render_now_playing(ui: &mut Ui, props: NowPlayingProps<'_>) -> NowPlaying
         rui.add_space(6.0);
         let (hdr_div, _) =
             rui.allocate_exact_size(vec2(rui.available_width(), 1.0), Sense::hover());
-        rui.painter().rect_filled(hdr_div, 0.0, glass(0.065));
+        if active_pane != NowPlayingPane::Lyrics {
+            rui.painter().rect_filled(hdr_div, 0.0, glass(0.065));
+        }
 
         if active_pane == NowPlayingPane::Lyrics {
             rui.add_space(8.0);
