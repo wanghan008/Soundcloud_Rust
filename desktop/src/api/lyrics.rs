@@ -23,6 +23,8 @@ pub const LRCLIB_USER_AGENT: &str = concat!(
 pub struct LyricLine {
     pub time_secs: f64,
     pub text: String,
+    /// Enhanced-LRC word/syllable start markers: (Unicode character offset, absolute seconds).
+    pub word_timestamps: Vec<(usize, f64)>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -321,7 +323,7 @@ fn parse_lrc_tag_secs(tag: &str) -> Option<f64> {
 /// lines and `[offset:+/-ms]` calibration tags).
 pub fn parse_lrc(raw: &str) -> Vec<LyricLine> {
     let mut offset_secs = 0.0f64;
-    let mut raw_lines: Vec<(f64, String)> = Vec::new();
+    let mut raw_lines: Vec<(f64, String, Vec<(usize, f64)>)> = Vec::new();
 
     for line in raw.lines() {
         let mut rest = line.trim();
@@ -356,20 +358,56 @@ pub fn parse_lrc(raw: &str) -> Vec<LyricLine> {
         if stamps.is_empty() {
             continue;
         }
-        let text = rest.trim().to_string();
+        let (text, word_timestamps) = parse_enhanced_lyric_text(rest, offset_secs);
         if text.is_empty() {
             continue;
         }
         for t in stamps {
-            raw_lines.push(((t + offset_secs).max(0.0), text.clone()));
+            raw_lines.push(((t + offset_secs).max(0.0), text.clone(), word_timestamps.clone()));
         }
     }
 
     raw_lines.sort_by(|a, b| a.0.total_cmp(&b.0));
     raw_lines
         .into_iter()
-        .map(|(time_secs, text)| LyricLine { time_secs, text })
+        .map(|(time_secs, text, word_timestamps)| LyricLine { time_secs, text, word_timestamps })
         .collect()
+}
+
+
+/// Removes Enhanced-LRC inline timestamps while preserving Unicode character offsets.
+fn parse_enhanced_lyric_text(raw: &str, offset_secs: f64) -> (String, Vec<(usize, f64)>) {
+    let raw = raw.trim_start();
+    let mut text = String::with_capacity(raw.len());
+    let mut markers = Vec::new();
+    let mut byte_index = 0usize;
+    while byte_index < raw.len() {
+        if raw.as_bytes()[byte_index] == b'<' {
+            if let Some(relative_end) = raw[byte_index + 1..].find('>') {
+                let end = byte_index + 1 + relative_end;
+                let tag = &raw[byte_index + 1..end];
+                let timestamp = parse_lrc_tag_secs(tag).or_else(|| {
+                    let mut parts = tag.split(':');
+                    let hours = parts.next()?.parse::<u64>().ok()?;
+                    let minutes = parts.next()?.parse::<u64>().ok()?;
+                    let seconds = parts.next()?.parse::<f64>().ok()?;
+                    if parts.next().is_some() || minutes >= 60 || seconds >= 60.0 { return None; }
+                    Some(hours as f64 * 3600.0 + minutes as f64 * 60.0 + seconds)
+                });
+                if let Some(timestamp) = timestamp {
+                    markers.push((text.chars().count(), (timestamp + offset_secs).max(0.0)));
+                    byte_index = end + 1;
+                    continue;
+                }
+            }
+        }
+        let ch = raw[byte_index..].chars().next().expect("valid UTF-8 boundary");
+        text.push(ch);
+        byte_index += ch.len_utf8();
+    }
+    let text = text.trim_end().to_string();
+    markers.retain(|(offset, _)| *offset <= text.chars().count());
+    (text, markers)
 }
 
 /// Splits plain unsynced lyrics into clean display lines while preserving stanza breaks.
@@ -717,20 +755,41 @@ mod tests {
         assert_eq!(lines[3].text, "Make it better");
     }
 
+
+    #[test]
+    fn parses_enhanced_lrc_word_timestamps_and_strips_inline_tags() {
+        let lines = parse_lrc("[00:10.00]<00:10.00>你好，<00:10.50>世界！");
+        assert_eq!(lines.len(), 1);
+        assert_eq!(lines[0].text, "你好，世界！");
+        assert_eq!(lines[0].word_timestamps.len(), 2);
+        assert_eq!(lines[0].word_timestamps[0], (0, 10.0));
+        assert_eq!(lines[0].word_timestamps[1], (3, 10.5));
+    }
+
+    #[test]
+    fn parses_enhanced_lrc_hour_minute_second_timestamp() {
+        let lines = parse_lrc("[00:10.00]<00:00:10.250>one <00:00:10.750>two");
+        assert_eq!(lines[0].word_timestamps[0], (0, 10.25));
+        assert_eq!(lines[0].word_timestamps[1], (4, 10.75));
+    }
+
     #[test]
     fn active_lyric_index_tracks_playback_position_accurately() {
         let lines = vec![
             LyricLine {
                 time_secs: 4.0,
                 text: "First".into(),
+                word_timestamps: Vec::new(),
             },
             LyricLine {
                 time_secs: 9.5,
                 text: "Second".into(),
+                word_timestamps: Vec::new(),
             },
             LyricLine {
                 time_secs: 15.0,
                 text: "Third".into(),
+                word_timestamps: Vec::new(),
             },
         ];
         assert_eq!(active_lyric_index(&lines, 0.0), None);
