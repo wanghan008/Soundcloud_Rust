@@ -9,15 +9,14 @@
 use std::sync::Arc;
 
 use egui::{
-    pos2, vec2, Color32, CornerRadius, CursorIcon, Id, Margin, Rect, ScrollArea, Sense, Shape,
-    Stroke, StrokeKind, Ui, Vec2,
+    vec2, Color32, CursorIcon, Id, Margin, Rect, ScrollArea, Sense, Ui, Vec2,
 };
 
 use crate::api::lyrics::{active_lyric_index, LyricLine, LyricsPayload};
 use crate::i18n::{tr, Language};
 use crate::ui::theme::{
-    anim_bool, bold, ease_out_cubic, format_duration_secs, glass, lerp_color, regular, semibold,
-    with_alpha, ERROR_RED, TEXT_MUTED, TEXT_PRIMARY, TEXT_SECONDARY,
+    anim_bool, bold, ease_out_cubic, format_duration_secs, regular, semibold, ERROR_RED, TEXT_MUTED,
+    TEXT_PRIMARY, TEXT_SECONDARY,
 };
 use crate::ui::widgets::{paint_spinner, pill_button};
 
@@ -325,10 +324,6 @@ fn render_synced_lines(
                     TEXT_SECONDARY
                 };
 
-                let maybe_bg_slot = ui
-                    .is_rect_visible(est_rect.expand2(vec2(0.0, 48.0)))
-                    .then(|| ui.painter().add(Shape::Noop));
-
                 let frame_resp = egui::Frame::NONE
                     .inner_margin(Margin {
                         left: 14,
@@ -387,38 +382,6 @@ fn render_synced_lines(
                     0.12,
                 ));
                 let a = ease_out_cubic(anim_bool(ui.ctx(), row_id.with("a"), is_active, 0.20));
-
-                if let Some(bg_slot) = maybe_bg_slot {
-                    if a > 0.01 || h > 0.01 {
-                        let fill = lerp_color(
-                            glass(0.06 * h),
-                            with_alpha(accent, 0.16 + 0.05 * h),
-                            a,
-                        );
-                        let border = lerp_color(glass(0.10 * h), with_alpha(accent, 0.42), a);
-                        let mut shapes = vec![
-                            Shape::rect_filled(rect, CornerRadius::same(11), fill),
-                            Shape::rect_stroke(
-                                rect,
-                                CornerRadius::same(11),
-                                Stroke::new(1.0_f32, border),
-                                StrokeKind::Inside,
-                            ),
-                        ];
-                        if a > 0.02 {
-                            let bar = Rect::from_min_max(
-                                pos2(rect.left() + 4.0, rect.top() + 7.0),
-                                pos2(rect.left() + 7.0, rect.bottom() - 7.0),
-                            );
-                            shapes.push(Shape::rect_filled(
-                                bar,
-                                CornerRadius::same(2),
-                                with_alpha(accent, a),
-                            ));
-                        }
-                        ui.painter().set(bg_slot, Shape::Vec(shapes));
-                    }
-                }
 
                 if click_resp.clicked() {
                     action.seek_secs = Some(line.time_secs);
