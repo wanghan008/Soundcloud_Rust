@@ -32,7 +32,8 @@ use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use winit::window::Window;
 
 use crate::api::discover::{pick_radio_tracks, DiscoverEvent, RADIO_FETCH_LIMIT}; // [ytm-search]
-use crate::api::lyrics::fetch_lyrics_for_track; // [audio]
+use crate::api::lyrics::{fetch_lyrics_for_track, LyricsPayload}; // [audio]
+use crate::platform::desktop_lyrics::DesktopLyricsOverlay;
 use crate::api::oauth_login::{
     import_firefox_oauth_token, run_browser_oauth_flow, OAuthLoginMode,
 };
@@ -206,6 +207,7 @@ pub struct MotlyApp {
     // [audio]
     np_pane: NowPlayingPane,
     lyrics_state: LyricsViewState,
+    desktop_lyrics: DesktopLyricsOverlay,
 }
 
 impl MotlyApp {
@@ -406,6 +408,7 @@ impl MotlyApp {
             // [audio]
             np_pane: NowPlayingPane::default(),
             lyrics_state: LyricsViewState::default(),
+            desktop_lyrics: DesktopLyricsOverlay::new(),
         };
 
         // [library] Restore session (paused at saved position), history and offline manifest.
@@ -2016,9 +2019,11 @@ impl NativeApp for MotlyApp {
         if let Some(ref tray) = self.tray {
             tray.hide_now();
         }
+        self.desktop_lyrics.set_tray_visible(true);
     }
 
     fn on_restore_from_tray(&mut self) {
+        self.desktop_lyrics.set_tray_visible(false);
         if let Some(ref tray) = self.tray {
             tray.mark_shown();
         }
@@ -2029,6 +2034,7 @@ impl NativeApp for MotlyApp {
     fn on_exit(&mut self) {
         // [library]
         self.save_library_session_on_exit();
+        self.desktop_lyrics.shutdown();
         self.audio.stop();
     }
 
@@ -2078,6 +2084,17 @@ impl NativeApp for MotlyApp {
         {
             self.sync_lyrics_for_active_track(false); // [audio]
         }
+        let overlay_payload = match &self.lyrics_state {
+            LyricsViewState::Loaded { track_id, payload } if Some(*track_id) == active_track_id => Some(payload),
+            _ => None,
+        };
+        self.desktop_lyrics.update(
+            self.config.desktop_lyrics_enabled,
+            active_track_id,
+            overlay_payload,
+            snap.position_secs,
+            snap.is_playing,
+        );
         let sleep_status = self.audio.sleep_status(); // [audio]
 
         // Smooth converging cover-art accent & glass tint
