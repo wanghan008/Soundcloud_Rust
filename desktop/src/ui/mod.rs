@@ -32,7 +32,7 @@ use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use winit::window::Window;
 
 use crate::api::discover::{pick_radio_tracks, DiscoverEvent, RADIO_FETCH_LIMIT}; // [ytm-search]
-use crate::api::lyrics::{fetch_lyrics_for_track, LyricsPayload}; // [audio]
+use crate::api::lyrics::fetch_lyrics_for_track; // [audio]
 use crate::platform::desktop_lyrics::DesktopLyricsOverlay;
 use crate::api::oauth_login::{
     import_firefox_oauth_token, run_browser_oauth_flow, OAuthLoginMode,
