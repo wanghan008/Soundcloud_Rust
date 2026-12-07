@@ -603,7 +603,7 @@ fn handle_bg_action(
                 }
             };
             if let Some(idx) = next_idx {
-                play_index_locked(state, idx, client, audio, media);
+                play_index_locked(state, idx, client, audio, media, rt, desktop_lyrics);
             } else {
                 set_headless_playing_global(false);
                 // [discover] Non-blocking Autoplay Radio when the queue ends while hidden to tray.
