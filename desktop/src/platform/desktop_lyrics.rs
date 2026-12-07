@@ -157,10 +157,13 @@ impl DesktopLyricsOverlay {
                             state.visible && state.enabled
                         };
                         unsafe {
-                            use windows_sys::Win32::UI::WindowsAndMessaging::{InvalidateRect, ShowWindow, SW_HIDE, SW_SHOWNOACTIVATE};
+                            use windows_sys::Win32::UI::WindowsAndMessaging::{InvalidateRect, KillTimer, SetTimer, ShowWindow, SW_HIDE, SW_SHOWNOACTIVATE};
                             ShowWindow(handle as _, if visible { SW_SHOWNOACTIVATE } else { SW_HIDE });
                             if visible {
+                                SetTimer(handle as _, 1, 100, None);
                                 let _ = InvalidateRect(handle as _, std::ptr::null(), 1);
+                            } else {
+                                KillTimer(handle as _, 1);
                             }
                         }
                     }
