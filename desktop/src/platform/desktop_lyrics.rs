@@ -1,0 +1,248 @@
+//! Independent Win32 desktop-lyrics overlay. The overlay owns its own message loop;
+//! it never asks the main egui/winit runner to repaint while the main window is parked.
+use std::sync::atomic::{AtomicBool, AtomicIsize, Ordering};
+use std::sync::{Arc, Mutex};
+use std::thread::{self, JoinHandle};
+use std::time::Instant;
+
+use crate::api::lyrics::{LyricLine, LyricsPayload};
+
+#[derive(Clone, Default)]
+struct OverlayState {
+    enabled: bool,
+    visible: bool,
+    track_id: Option<u64>,
+    lines: Vec<LyricLine>,
+    position_secs: f64,
+    is_playing: bool,
+    updated_at: Option<Instant>,
+}
+
+impl OverlayState {
+    fn current_line(&self) -> &str {
+        if self.lines.is_empty() {
+            return "";
+        }
+        let mut pos = self.position_secs;
+        if self.is_playing {
+            if let Some(at) = self.updated_at {
+                pos += at.elapsed().as_secs_f64();
+            }
+        }
+        let idx = self.lines.partition_point(|line| line.time_secs <= pos);
+        if idx == 0 { "" } else { self.lines[idx - 1].text.as_str() }
+    }
+}
+
+pub struct DesktopLyricsOverlay {
+    state: Arc<Mutex<OverlayState>>,
+    #[cfg(target_os = "windows")]
+    hwnd: Arc<AtomicIsize>,
+    #[cfg(target_os = "windows")]
+    stop: Arc<AtomicBool>,
+    #[cfg(target_os = "windows")]
+    worker: Mutex<Option<JoinHandle<()>>>,
+}
+
+impl DesktopLyricsOverlay {
+    pub fn new() -> Self {
+        let state = Arc::new(Mutex::new(OverlayState::default()));
+        #[cfg(target_os = "windows")]
+        {
+            let hwnd = Arc::new(AtomicIsize::new(0));
+            let stop = Arc::new(AtomicBool::new(false));
+            let worker_state = state.clone();
+            let worker_hwnd = hwnd.clone();
+            let worker_stop = stop.clone();
+            let worker = thread::Builder::new()
+                .name("desktop-lyrics-overlay".into())
+                .spawn(move || win32::run(worker_state, worker_hwnd, worker_stop))
+                .ok();
+            return Self { state, hwnd, stop, worker: Mutex::new(worker) };
+        }
+        #[cfg(not(target_os = "windows"))]
+        Self { state }
+    }
+
+    pub fn update(
+        &self,
+        enabled: bool,
+        track_id: Option<u64>,
+        payload: Option<&LyricsPayload>,
+        position_secs: f64,
+        is_playing: bool,
+    ) {
+        let mut state = self.state.lock().unwrap_or_else(|e| e.into_inner());
+        state.enabled = enabled;
+        if state.track_id != track_id {
+            state.lines.clear();
+            state.track_id = track_id;
+        }
+        state.lines = match payload {
+            Some(LyricsPayload::Synced(lines)) => lines.clone(),
+            _ => Vec::new(),
+        };
+        state.position_secs = if position_secs.is_finite() { position_secs.max(0.0) } else { 0.0 };
+        state.is_playing = is_playing;
+        state.updated_at = Some(Instant::now());
+        if !enabled {
+            state.visible = false;
+        }
+        drop(state);
+        #[cfg(target_os = "windows")]
+        self.refresh_window();
+    }
+
+    pub fn set_tray_visible(&self, visible: bool) {
+        let mut state = self.state.lock().unwrap_or_else(|e| e.into_inner());
+        state.visible = visible && state.enabled && !state.lines.is_empty();
+        drop(state);
+        #[cfg(target_os = "windows")]
+        self.refresh_window();
+    }
+
+    pub fn shutdown(&self) {
+        #[cfg(target_os = "windows")]
+        {
+            self.stop.store(true, Ordering::Release);
+            self.refresh_window();
+            if let Some(worker) = self.worker.lock().unwrap_or_else(|e| e.into_inner()).take() {
+                let _ = worker.join();
+            }
+        }
+        let mut state = self.state.lock().unwrap_or_else(|e| e.into_inner());
+        state.visible = false;
+        state.enabled = false;
+        state.lines.clear();
+    }
+
+    #[cfg(target_os = "windows")]
+    fn refresh_window(&self) {
+        let hwnd = self.hwnd.load(Ordering::Acquire);
+        if hwnd == 0 { return; }
+        unsafe {
+            use windows_sys::Win32::UI::WindowsAndMessaging::{InvalidateRect, ShowWindow, SW_HIDE, SW_SHOWNOACTIVATE};
+            let visible = {
+                let state = self.state.lock().unwrap_or_else(|e| e.into_inner());
+                state.visible && state.enabled && !state.lines.is_empty()
+            };
+            ShowWindow(hwnd as _, if visible { SW_SHOWNOACTIVATE } else { SW_HIDE });
+            let _ = InvalidateRect(hwnd as _, std::ptr::null(), 1);
+        }
+    }
+}
+
+impl Default for DesktopLyricsOverlay {
+    fn default() -> Self { Self::new() }
+}
+
+impl Drop for DesktopLyricsOverlay {
+    fn drop(&mut self) {
+        self.shutdown();
+    }
+}
+
+#[cfg(target_os = "windows")]
+mod win32 {
+    use super::*;
+    use std::ffi::c_void;
+    use std::ptr::null_mut;
+    use windows_sys::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
+    use windows_sys::Win32::Graphics::Gdi::{
+        BeginPaint, CreateSolidBrush, DeleteObject, EndPaint, FillRect, SetBkMode,
+        SetTextColor, TextOutW, TRANSPARENT,
+    };
+    use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        CreateWindowExW, DefWindowProcW, DispatchMessageW, GetMessageW, LoadCursorW,
+        PostQuitMessage, RegisterClassW, SetLayeredWindowAttributes, SetTimer, ShowWindow,
+        TranslateMessage, CS_HREDRAW, CS_VREDRAW, CW_USEDEFAULT, HWND_TOPMOST, MSG,
+        SW_HIDE, SW_SHOWNOACTIVATE, SWP_NOACTIVATE, SWP_SHOWWINDOW, WM_DESTROY, WM_NCHITTEST,
+        WM_PAINT, WM_TIMER, WNDCLASSW, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW,
+        WS_EX_TOPMOST, WS_POPUP, HTTRANSPARENT, LWA_ALPHA, SetWindowPos,
+    };
+
+    const CLASS_NAME: &[u16] = &[77,111,116,108,121,68,101,115,107,116,111,112,76,121,114,105,99,115,0];
+    static STATE: std::sync::OnceLock<Arc<Mutex<OverlayState>>> = std::sync::OnceLock::new();
+
+    pub fn run(state: Arc<Mutex<OverlayState>>, hwnd_out: Arc<AtomicIsize>, stop: Arc<AtomicBool>) {
+        let _ = STATE.set(state);
+        unsafe {
+            let instance = GetModuleHandleW(std::ptr::null());
+            let wc = WNDCLASSW {
+                style: CS_HREDRAW | CS_VREDRAW,
+                lpfnWndProc: Some(wnd_proc),
+                cbClsExtra: 0,
+                cbWndExtra: 0,
+                hInstance: instance,
+                hIcon: std::ptr::null_mut(),
+                hCursor: LoadCursorW(std::ptr::null_mut(),  IDC_ARROW),
+                hbrBackground: std::ptr::null_mut(),
+                lpszMenuName: std::ptr::null(),
+                lpszClassName: CLASS_NAME.as_ptr(),
+            };
+            RegisterClassW(&wc);
+            let hwnd = CreateWindowExW(
+                WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_LAYERED | WS_EX_NOACTIVATE,
+                CLASS_NAME.as_ptr(),
+                CLASS_NAME.as_ptr(),
+                WS_POPUP,
+                CW_USEDEFAULT, CW_USEDEFAULT, 920, 66,
+                std::ptr::null_mut(), std::ptr::null_mut(), instance, null_mut::<c_void>(),
+            );
+            if hwnd.is_null() { return; }
+            hwnd_out.store(hwnd as isize, Ordering::Release);
+            SetLayeredWindowAttributes(hwnd, 0, 224, LWA_ALPHA);
+            let sw = windows_sys::Win32::UI::WindowsAndMessaging::GetSystemMetrics(0);
+            let sh = windows_sys::Win32::UI::WindowsAndMessaging::GetSystemMetrics(1);
+            SetWindowPos(hwnd, HWND_TOPMOST, (sw - 920) / 2, sh - 150, 920, 66, SWP_NOACTIVATE | SWP_SHOWWINDOW);
+            ShowWindow(hwnd, SW_HIDE);
+            SetTimer(hwnd, 1, 100, None);
+
+            let mut msg: MSG = std::mem::zeroed();
+            while !stop.load(Ordering::Acquire) {
+                let result = GetMessageW(&mut msg, std::ptr::null_mut(), 0, 0);
+                if result <= 0 { break; }
+                TranslateMessage(&msg);
+                DispatchMessageW(&msg);
+            }
+            ShowWindow(hwnd, SW_HIDE);
+            hwnd_out.store(0, Ordering::Release);
+        }
+    }
+
+    unsafe extern "system" fn wnd_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
+        match msg {
+            WM_NCHITTEST => HTTRANSPARENT as LRESULT,
+            WM_TIMER => {
+                let _ = windows_sys::Win32::UI::WindowsAndMessaging::InvalidateRect(hwnd, std::ptr::null(), 1);
+                0
+            }
+            WM_PAINT => {
+                let mut ps: windows_sys::Win32::Graphics::Gdi::PAINTSTRUCT = std::mem::zeroed();
+                let hdc = BeginPaint(hwnd, &mut ps);
+                let brush = CreateSolidBrush(0x001b1512);
+                FillRect(hdc, &ps.rcPaint, brush);
+                DeleteObject(brush);
+                SetBkMode(hdc, TRANSPARENT);
+                SetTextColor(hdc, 0x00ffffff);
+                let text = STATE.get().and_then(|state| {
+                    let state = state.lock().unwrap_or_else(|e| e.into_inner());
+                    if state.visible && state.enabled {
+                        Some(state.current_line().to_owned())
+                    } else { None }
+                }).unwrap_or_default();
+                let wide: Vec<u16> = text.encode_utf16().collect();
+                if !wide.is_empty() {
+                    TextOutW(hdc, 24, 20, wide.as_ptr(), wide.len() as i32);
+                }
+                EndPaint(hwnd, &ps);
+                0
+            }
+            WM_DESTROY => { PostQuitMessage(0); 0 }
+            _ => DefWindowProcW(hwnd, msg, wparam, lparam),
+        }
+    }
+
+    const IDC_ARROW: *const u16 = 32512usize as *const u16;
+}
