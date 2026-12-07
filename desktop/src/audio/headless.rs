@@ -634,7 +634,7 @@ fn handle_bg_action(
                 }
             };
             if let Some(idx) = prev_idx {
-                play_index_locked(state, idx, client, audio, media);
+                play_index_locked(state, idx, client, audio, media, rt, desktop_lyrics);
             }
         }
     }
