@@ -25,7 +25,10 @@ use crate::config::{normalize_oauth_api_host, normalize_oauth_token};
 
 pub const SC_BASE_URL: &str = "https://soundcloud.com";
 pub const SC_API_V2: &str = "https://api-v2.soundcloud.com";
-pub const MOTLY_AUTH_API_HOST: &str = match option_env!("SOUNDCLOUD_RUST_OAUTH_GATEWAY") {\n    Some(host) => host,\n    None => "https://motlysuana.org",\n};
+pub const MOTLY_AUTH_API_HOST: &str = match option_env!("SOUNDCLOUD_RUST_OAUTH_GATEWAY") {
+    Some(host) => host,
+    None => "https://motlysuana.org",
+};
 pub const FALLBACK_OAUTH_API_HOSTS: &[&str] = &[
     "https://api.scdinternal.site",
     "https://api.scnative.space",
