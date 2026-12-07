@@ -20,6 +20,8 @@ struct OverlayState {
     is_playing: bool,
     playback_speed: f32,
     updated_at: Option<Instant>,
+    click_through: bool,
+    active_color: u32,
 }
 
 impl OverlayState {
@@ -33,7 +35,7 @@ impl OverlayState {
         pos
     }
 
-    fn current_line(&self) -> Option<(String, f32)> {
+    fn current_line(&self) -> Option<(String, Vec<f32>)> {
         let pos = self.playback_position();
         let idx = self.lines.partition_point(|line| line.time_secs <= pos);
         let index = idx.checked_sub(1)?;
@@ -42,8 +44,31 @@ impl OverlayState {
             .map(|next| next.time_secs)
             .filter(|next| *next > line.time_secs)
             .unwrap_or(line.time_secs + 4.0);
-        let progress = ((pos - line.time_secs) / (next_time - line.time_secs))
-            .clamp(0.0, 1.0) as f32;
+        let char_count = line.text.chars().count();
+        let mut progress = vec![0.0f32; char_count];
+        if line.word_timestamps.is_empty() {
+            // Ordinary LRC has only line timestamps; estimate a left-to-right karaoke sweep.
+            let line_progress = ((pos - line.time_secs) / (next_time - line.time_secs)).clamp(0.0, 1.0);
+            let completed = line_progress * char_count as f64;
+            for (i, value) in progress.iter_mut().enumerate() {
+                *value = (completed - i as f64).clamp(0.0, 1.0) as f32;
+            }
+        } else {
+            // Enhanced LRC supplies real word/syllable start timestamps.
+            for (i, value) in progress.iter_mut().enumerate() {
+                let marker_index = line.word_timestamps
+                    .partition_point(|(char_offset, _)| *char_offset <= i)
+                    .checked_sub(1);
+                let Some(marker_index) = marker_index else { continue; };
+                let (start_char, start_time) = line.word_timestamps[marker_index];
+                let (end_char, end_time) = line.word_timestamps.get(marker_index + 1)
+                    .copied().unwrap_or((char_count, next_time));
+                let char_span = end_char.saturating_sub(start_char).max(1) as f64;
+                let duration = (end_time - start_time).max(0.001);
+                let segment = ((pos - start_time) / duration).clamp(0.0, 1.0) * char_span;
+                *value = (segment - i.saturating_sub(start_char) as f64).clamp(0.0, 1.0) as f32;
+            }
+        }
         Some((line.text.clone(), progress))
     }
 
@@ -318,7 +343,8 @@ mod win32 {
         text: &str,
         y: i32,
         font_px: i32,
-        progress: Option<f32>,
+        progress: Option<&[f32]>,
+        active_color: u32,
     ) {
         let face: Vec<u16> = "Segoe UI".encode_utf16().chain(std::iter::once(0)).collect();
         let font = CreateFontW(-font_px, 0, 0, 0, 700, 0, 0, 0, 1, 0, 0, 5, 0, face.as_ptr());
@@ -340,19 +366,16 @@ mod win32 {
             glyphs.push((encoded, width));
         }
         let mut x = ((920 - total_width) / 2).max(18);
-        let completed = progress.unwrap_or(0.0).clamp(0.0, 1.0) * chars.len() as f32;
         for (index, (encoded, width)) in glyphs.iter().enumerate() {
-            let color = match progress {
-                None => 0x00d8d8d8,
-                Some(_) if (index as f32) < completed.floor() => 0x005fb4ff,
-                Some(_) if (index as f32) < completed.ceil() && completed.fract() > 0.0 => {
-                    let t = completed.fract();
-                    let r = (255.0_f32 * t + 216.0 * (1.0 - t)) as u32;
-                    let g = (180.0_f32 * t + 216.0 * (1.0 - t)) as u32;
-                    let b = (95.0_f32 * t + 216.0 * (1.0 - t)) as u32;
-                    (b << 16) | (g << 8) | r
-                }
-                Some(_) => 0x00d8d8d8,
+            let color = if let Some(progress) = progress {
+                let t = progress.get(index).copied().unwrap_or(0.0).clamp(0.0, 1.0);
+                let base = 0x00d8d8d8u32;
+                let r = ((active_color & 0xff) as f32 * t + (base & 0xff) as f32 * (1.0 - t)) as u32;
+                let g = (((active_color >> 8) & 0xff) as f32 * t + ((base >> 8) & 0xff) as f32 * (1.0 - t)) as u32;
+                let b = (((active_color >> 16) & 0xff) as f32 * t + ((base >> 16) & 0xff) as f32 * (1.0 - t)) as u32;
+                (b << 16) | (g << 8) | r
+            } else {
+                0x00d8d8d8
             };
             SetTextColor(hdc, color);
             TextOutW(hdc, x, y, encoded.as_ptr(), encoded.len() as i32);
@@ -380,18 +403,18 @@ mod win32 {
                 let lines = STATE.get().and_then(|state| {
                     let state = state.lock().unwrap_or_else(|e| e.into_inner());
                     if state.visible && state.enabled {
-                        Some((state.current_line(), state.next_line()))
+                        Some((state.current_line(), state.next_line(), state.active_color))
                     } else {
                         None
                     }
                 });
-                if let Some((current, next)) = lines {
+                if let Some((current, next, active_color)) = lines {
                     // Two-line layout: large active lyric and a smaller upcoming lyric.
                     if let Some((text, progress)) = current {
-                        draw_lyric_line(hdc, &text, 8, 34, Some(progress));
+                        draw_lyric_line(hdc, &text, 8, 34, Some(&progress), active_color);
                     }
                     if let Some(text) = next {
-                        draw_lyric_line(hdc, &text, 58, 22, None);
+                        draw_lyric_line(hdc, &text, 58, 22, None, active_color);
                     }
                 }
                 EndPaint(hwnd, &ps);
