@@ -444,7 +444,7 @@ mod win32 {
         AppendMenuW(menu, MF_STRING, MENU_POS_RIGHT, right.as_ptr());
         let mut point: POINT = std::mem::zeroed();
         GetCursorPos(&mut point);
-        let selected = TrackPopupMenu(menu, TPM_RETURNCMD | TPM_NONOTIFY, point.x, point.y, 0, hwnd, std::ptr::null());
+        let selected = TrackPopupMenu(menu, TPM_RETURNCMD | TPM_NONOTIFY, point.x, point.y, 0, hwnd, std::ptr::null()) as usize;
         DestroyMenu(menu);
         match selected {
             MENU_CLICK_THROUGH => {
