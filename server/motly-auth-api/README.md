@@ -42,6 +42,10 @@ reverse proxy or Cloudflare Tunnel in front of it.
 ## Deployment note
 
 Committing this source does not update the existing `motlysuana.org` server.
-Deploy this directory to a Go/Docker-capable host, then point the desktop
-client at that HTTPS gateway. Keep the session store persistent or users will
-need to sign in again after a restart.
+Deploy this directory to a Go/Docker-capable host, then configure the desktop
+build to use that HTTPS gateway. In the GitHub repository, open **Settings →
+Secrets and variables → Actions → Variables** and create the repository variable
+`SOUNDCLOUD_RUST_OAUTH_GATEWAY` with the origin only, for example
+`https://music-api.example.com` (no trailing slash). The Windows Actions build
+embeds this origin as the trusted one-click OAuth gateway. Keep the session
+store persistent or users will need to sign in again after a restart.
