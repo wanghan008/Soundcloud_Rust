@@ -188,7 +188,9 @@ pub struct AppConfig {
     // Appearance & Language
     #[serde(default)]
     pub language: Language,
-    pub backdrop_style: BackdropStyle,\n    #[serde(default)]\n    pub theme_style: ThemeStyle,
+    pub backdrop_style: BackdropStyle,
+    #[serde(default)]
+    pub theme_style: ThemeStyle,
     #[serde(default = "default_one")]
     pub bg_brightness: f32,
     pub accent_mode: AccentMode,
@@ -253,7 +255,8 @@ impl Default for AppConfig {
             eq_gains: [0.0; 10],
             eq_no_clip: true,
             language: Language::default(),
-            backdrop_style: BackdropStyle::Kawarp,\n            theme_style: ThemeStyle::OledDark,
+            backdrop_style: BackdropStyle::Kawarp,
+            theme_style: ThemeStyle::OledDark,
             bg_brightness: 1.0,
             accent_mode: AccentMode::Dynamic,
             compact_rows: false,
