@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - feat/chinese-ui
+      - feat/playlist-gateway
     paths:
       - ".github/workflows/build-windows-exe.yml"
       - "desktop/**"
@@ -53,6 +54,8 @@ jobs:
       - name: Build optimized Windows x64 EXE
         working-directory: desktop
         shell: pwsh
+        env:
+          SOUNDCLOUD_RUST_OAUTH_GATEWAY: ${{ vars.SOUNDCLOUD_RUST_OAUTH_GATEWAY || 'https://motlysuana.org' }}
         run: |
           cargo build --release --locked --target x86_64-pc-windows-msvc
           if ($LASTEXITCODE -ne 0) { throw "Cargo build failed with exit code $LASTEXITCODE" }
