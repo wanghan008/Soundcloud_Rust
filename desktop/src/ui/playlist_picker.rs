@@ -16,8 +16,8 @@ use crate::library::{
 use crate::models::{Playlist, Track};
 use crate::ui::icons::{paint_lucide, LUCIDE_CHECK};
 use crate::ui::theme::{
-    anim_bool, glass, lerp_color, regular, semibold, with_alpha, GREEN_GO, TEXT_MUTED,
-    TEXT_PRIMARY, TEXT_SECONDARY,
+    anim_bool, glass, lerp_color, regular, semibold, with_alpha, GREEN_GO, text_muted,
+    text_primary, text_secondary,
 };
 use crate::ui::widgets::{paint_spinner, pill_button, text_elided, toggle_switch};
 
@@ -43,7 +43,7 @@ pub fn paint_pin_badge(ui: &Ui, center: Pos2, track_id: u64, accent: Color32, ti
             ls.downloaded_tip
         }
         PinState::Queued => {
-            painter.circle_stroke(center, 5.5, Stroke::new(1.4_f32, TEXT_MUTED));
+            painter.circle_stroke(center, 5.5, Stroke::new(1.4_f32, text_muted()));
             ls.queued_tip
         }
         PinState::Downloading(frac) => {
@@ -203,7 +203,7 @@ fn icon_button(ui: &mut Ui, icon: &'static str, tip: &str, tint: Option<Color32>
     if h > 0.01 {
         ui.painter().circle_filled(r.center(), 14.0, glass(0.10 * h));
     }
-    let col = tint.unwrap_or_else(|| lerp_color(TEXT_SECONDARY, Color32::WHITE, h));
+    let col = tint.unwrap_or_else(|| lerp_color(text_secondary(), Color32::WHITE, h));
     paint_lucide(ui.ctx(), ui.painter(), icon, r.center(), 14.5, col);
     resp.clicked()
 }
@@ -248,7 +248,7 @@ pub enum DialogOutcome {
 }
 
 fn dialog_title(ui: &mut Ui, text: &str) {
-    ui.label(egui::RichText::new(text).font(semibold(16.0)).color(TEXT_PRIMARY));
+    ui.label(egui::RichText::new(text).font(semibold(16.0)).color(text_primary()));
     ui.add_space(10.0);
 }
 
@@ -272,7 +272,7 @@ fn private_row(ui: &mut Ui, private: &mut bool, accent: Color32, label: &str) {
     ui.horizontal(|ui| {
         toggle_switch(ui, "motly_lib_private", private, accent);
         ui.add_space(6.0);
-        ui.label(egui::RichText::new(label).font(regular(13.0)).color(TEXT_SECONDARY));
+        ui.label(egui::RichText::new(label).font(regular(13.0)).color(text_secondary()));
     });
 }
 
@@ -296,7 +296,7 @@ fn playlist_pick_row(ui: &mut Ui, pl: &Playlist, accent: Color32, lang: Language
         pos2(rect.left() + 10.0, rect.top() + 4.0),
         &pl.title,
         semibold(13.0),
-        TEXT_PRIMARY,
+        text_primary(),
         w,
     );
     text_elided(
@@ -304,7 +304,7 @@ fn playlist_pick_row(ui: &mut Ui, pl: &Playlist, accent: Color32, lang: Language
         pos2(rect.left() + 10.0, rect.top() + 21.0),
         &tracks_count(lang, pl.track_count),
         regular(11.5),
-        TEXT_MUTED,
+        text_muted(),
         w,
     );
     resp.clicked()
@@ -352,7 +352,7 @@ pub fn render_library_dialog(
                         ui.label(
                             egui::RichText::new(ls.no_own_playlists)
                                 .font(regular(13.0))
-                                .color(TEXT_SECONDARY),
+                                .color(text_secondary()),
                         );
                     } else {
                         ScrollArea::vertical()
@@ -393,13 +393,13 @@ pub fn render_library_dialog(
                 }
                 LibraryDialog::ConfirmDelete { playlist_id, title } => {
                     dialog_title(ui, ls.dialog_delete_title);
-                    ui.label(egui::RichText::new(title.as_str()).font(semibold(13.5)).color(TEXT_PRIMARY));
+                    ui.label(egui::RichText::new(title.as_str()).font(semibold(13.5)).color(text_primary()));
                     ui.add_space(4.0);
                     ui.add(
                         egui::Label::new(
                             egui::RichText::new(ls.dialog_delete_body)
                                 .font(regular(12.5))
-                                .color(TEXT_SECONDARY),
+                                .color(text_secondary()),
                         )
                         .wrap(),
                     );
