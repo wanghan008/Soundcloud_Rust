@@ -1602,9 +1602,9 @@ fn render_account_tab(
 
     // [desktop-lyrics] Independent, draggable two-line floating lyrics overlay.
     let (lyrics_title, lyrics_sub) = match lang {
-        Language::Chinese => ("桌面悬浮歌词", "独立置顶双行歌词窗口；播放时自动同步，可拖动到桌面任意位置"),
-        Language::Vietnamese => ("Lời bài hát nổi", "Cửa sổ lời hai dòng luôn nổi, đồng bộ phát nhạc và có thể kéo đến vị trí bất kỳ"),
-        Language::English => ("Floating Desktop Lyrics", "Independent always-on-top two-line lyrics; synced to playback and freely draggable"),
+        Language::Chinese => ("桌面悬浮歌词", "独立置顶双行歌词；可拖动，右键设置鼠标穿透、歌词颜色和屏幕位置；Ctrl+Alt+L 切换穿透"),
+        Language::Vietnamese => ("Lời bài hát nổi", "Lời hai dòng luôn nổi; kéo để di chuyển, nhấp chuột phải để chỉnh xuyên chuột, màu và vị trí"),
+        Language::English => ("Floating Desktop Lyrics", "Always-on-top two-line lyrics; drag to move, right-click for click-through, color and position; Ctrl+Alt+L toggles click-through"),
     };
     section_card(ui, lyrics_title, lyrics_sub, |ui| {
         ui.horizontal(|ui| {
