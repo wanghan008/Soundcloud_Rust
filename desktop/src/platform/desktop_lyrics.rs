@@ -483,8 +483,24 @@ mod win32 {
 
     unsafe extern "system" fn wnd_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
         match msg {
-            // The lyric surface acts as a caption so it can be dragged freely.
-            WM_NCHITTEST => HTCAPTION as LRESULT,
+            WM_NCHITTEST => 1, // HTCLIENT: allow right-click to open the context menu.
+            WM_LBUTTONDOWN => {
+                ReleaseCapture();
+                SendMessageW(hwnd, 0x00A1, HTCAPTION as usize, 0);
+                0
+            }
+            WM_RBUTTONUP | WM_CONTEXTMENU => {
+                show_overlay_menu(hwnd);
+                0
+            }
+            WM_HOTKEY if wparam == 1 => {
+                if let Some(state) = STATE.get() {
+                    let mut state = state.lock().unwrap_or_else(|e| e.into_inner());
+                    state.click_through = !state.click_through;
+                    apply_click_through(hwnd, state.click_through);
+                }
+                0
+            }
             WM_TIMER => {
                 let _ = windows_sys::Win32::Graphics::Gdi::InvalidateRect(hwnd, std::ptr::null(), 1);
                 0
