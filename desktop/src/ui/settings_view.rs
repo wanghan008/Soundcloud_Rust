@@ -16,7 +16,7 @@ use crate::audio::eq::{
     save_custom_preset, BANDS, BAND_LABELS, MAX_DB, MAX_PRESET_NAME_CHARS, PRESETS,
 };
 use crate::audio::{SleepMode, SleepStatus, SLEEP_PRESETS_MIN};
-use crate::config::{AccentMode, AppConfig, BackdropStyle};
+use crate::config::{AccentMode, AppConfig, BackdropStyle, ThemeStyle};
 use crate::i18n::{
     brightness_label, cache_folder_label, cache_used_label, eq_preset_label, playback_speed_label,
     sleep_preset_min_label, sleep_status_banner, smart_crossfade_label, tr, Language,
@@ -1093,6 +1093,20 @@ fn render_appearance_tab(
                     config.language = option;
                     action.config_changed = true;
                     action.language_changed = true;
+                }
+            }
+        });
+    });
+
+    section_card(ui, "界面主题", "切换整个应用的基础色彩风格，选择后立即预览并自动保存", |ui| {
+        ui.horizontal_wrapped(|ui| {
+            ui.spacing_mut().item_spacing = vec2(8.0, 8.0);
+            for theme in ThemeStyle::ALL {
+                let selected = config.theme_style == theme;
+                if chip_toggle(ui, theme.label(lang), selected, accent).clicked() && !selected {
+                    config.theme_style = theme;
+                    crate::ui::theme::apply_theme(ui.ctx(), theme);
+                    action.config_changed = true;
                 }
             }
         });
