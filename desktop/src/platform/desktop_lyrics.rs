@@ -234,7 +234,7 @@ mod win32 {
     use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
     use windows_sys::Win32::UI::WindowsAndMessaging::{
         CreateWindowExW, DefWindowProcW, DispatchMessageW, GetMessageW, LoadCursorW,
-        PostQuitMessage, RegisterClassW, SetLayeredWindowAttributes, SetTimer, ShowWindow,
+        PostQuitMessage, RegisterClassW, SetLayeredWindowAttributes, ShowWindow,
         TranslateMessage, CS_HREDRAW, CS_VREDRAW, CW_USEDEFAULT, HWND_TOPMOST, MSG,
         SW_HIDE, SW_SHOWNOACTIVATE, SWP_NOACTIVATE, SWP_SHOWWINDOW, WM_DESTROY, WM_NCHITTEST,
         WM_PAINT, WM_TIMER, WNDCLASSW, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW,
@@ -276,7 +276,6 @@ mod win32 {
             let sh = windows_sys::Win32::UI::WindowsAndMessaging::GetSystemMetrics(1);
             SetWindowPos(hwnd, HWND_TOPMOST, (sw - 920) / 2, sh - 150, 920, 66, SWP_NOACTIVATE | SWP_SHOWWINDOW);
             ShowWindow(hwnd, SW_HIDE);
-            SetTimer(hwnd, 1, 100, None);
 
             let mut msg: MSG = std::mem::zeroed();
             while !stop.load(Ordering::Acquire) {
