@@ -8,7 +8,7 @@ use egui::{
 
 use crate::i18n::{tr, Language};
 use crate::ui::theme::{
-    anim_bool, ease_out_cubic, glass, lerp_color, TEXT_PRIMARY, TEXT_SECONDARY,
+    anim_bool, ease_out_cubic, glass, lerp_color, text_primary, text_secondary,
 };
 
 pub const TITLEBAR_HEIGHT: f32 = 54.0;
@@ -119,7 +119,7 @@ pub fn render_window_controls(ctx: &egui::Context, frameless: bool, lang: Langua
                     if h > 0.01 {
                         p.rect_filled(r, CornerRadius::same(8), red.gamma_multiply(h));
                     }
-                    lerp_color(TEXT_SECONDARY, Color32::WHITE, h)
+                    lerp_color(text_secondary(), Color32::WHITE, h)
                 } else {
                     if h > 0.01 {
                         p.rect_filled(
@@ -128,7 +128,7 @@ pub fn render_window_controls(ctx: &egui::Context, frameless: bool, lang: Langua
                             glass(if down { 0.15 } else { 0.09 } * h),
                         );
                     }
-                    lerp_color(TEXT_SECONDARY, TEXT_PRIMARY, h)
+                    lerp_color(text_secondary(), text_primary(), h)
                 };
 
                 let px = 1.0 / ctx.pixels_per_point();
