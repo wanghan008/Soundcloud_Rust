@@ -28,7 +28,7 @@ use crate::ui::profile_view::{
 use crate::ui::settings_view::{render_settings_view, SettingsAction, SettingsViewProps};
 use crate::ui::theme::{
     anim_bool, bold, ease_out_cubic, glass, lerp_color, regular, semibold, with_alpha, ERROR_RED,
-    GREEN_GO, TEXT_MUTED, TEXT_PRIMARY, TEXT_SECONDARY,
+    GREEN_GO, text_muted, text_primary, text_secondary,
 };
 use crate::ui::titlebar::{drag_area, right_controls_width, TITLEBAR_HEIGHT};
 use crate::ui::widgets::{
@@ -511,7 +511,7 @@ fn render_top_bar(
         LUCIDE_SEARCH,
         pos2(pill_rect.left() + 18.0, pill_rect.center().y),
         15.5,
-        lerp_color(TEXT_MUTED, TEXT_PRIMARY, fh),
+        lerp_color(text_muted(), text_primary(), fh),
     );
 
     let clearable = !search_query.is_empty();
@@ -541,7 +541,7 @@ fn render_top_bar(
             .hint_text(
                 egui::RichText::new(hint)
                     .font(regular(13.5))
-                    .color(TEXT_MUTED),
+                    .color(text_muted()),
             ),
     );
 
@@ -585,7 +585,7 @@ fn render_top_bar(
             LUCIDE_X,
             xr.center(),
             13.0,
-            TEXT_SECONDARY,
+            text_secondary(),
         );
         if xresp.clicked() {
             search_query.clear();
@@ -594,7 +594,7 @@ fn render_top_bar(
     } else if search_query.is_empty() && !edit.has_focus() && pill_rect.width() >= 280.0 {
         let kbd_galley = ui
             .painter()
-            .layout_no_wrap("Ctrl F".to_owned(), semibold(10.5), TEXT_MUTED);
+            .layout_no_wrap("Ctrl F".to_owned(), semibold(10.5), text_muted());
         let kbd_size = kbd_galley.size() + vec2(12.0, 6.0);
         let kbd_rect = Rect::from_center_size(
             pos2(
@@ -614,7 +614,7 @@ fn render_top_bar(
         ui.painter().galley(
             kbd_rect.center() - kbd_galley.size() * 0.5,
             kbd_galley,
-            TEXT_MUTED,
+            text_muted(),
         );
     }
 
@@ -663,7 +663,7 @@ fn render_top_bar(
             LUCIDE_USER,
             av_center,
             16.0,
-            lerp_color(TEXT_SECONDARY, Color32::WHITE, ah),
+            lerp_color(text_secondary(), Color32::WHITE, ah),
         );
     }
     if av_resp.clicked() {
@@ -685,7 +685,7 @@ fn source_chip_toggle(
     accent: Color32,
 ) -> egui::Response {
     let font = semibold(12.5);
-    let fg = if selected { Color32::WHITE } else { TEXT_SECONDARY };
+    let fg = if selected { Color32::WHITE } else { text_secondary() };
     let galley = ui.painter().layout_no_wrap(label.to_string(), font, fg);
     let icon_sz = 13.5_f32;
     let gap = 5.5_f32;
@@ -710,8 +710,8 @@ fn source_chip_toggle(
     ui.painter()
         .rect_stroke(rect, CornerRadius::same(r), Stroke::new(1.0_f32, border), StrokeKind::Inside);
 
-    let text_col = lerp_color(lerp_color(TEXT_SECONDARY, TEXT_PRIMARY, h), Color32::WHITE, s);
-    let icon_col = lerp_color(TEXT_SECONDARY, accent, s * 0.85 + h * 0.15);
+    let text_col = lerp_color(lerp_color(text_secondary(), text_primary(), h), Color32::WHITE, s);
+    let icon_col = lerp_color(text_secondary(), accent, s * 0.85 + h * 0.15);
     let start_x = rect.center().x - content_w * 0.5;
     paint_lucide(
         ui.ctx(),
@@ -859,7 +859,7 @@ fn render_search_tab(
         ui.label(
             egui::RichText::new(format!("{}  ·  {}", s.search_users_label, user_results.len()))
                 .font(bold(20.0))
-                .color(TEXT_PRIMARY),
+                .color(text_primary()),
         );
         ui.add_space(10.0);
 
@@ -934,7 +934,7 @@ fn render_search_tab(
         ui.label(
             egui::RichText::new(format!("{}  ·  {}", s.search_results_label, results.len()))
                 .font(bold(20.0))
-                .color(TEXT_PRIMARY),
+                .color(text_primary()),
         );
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             if pill_button(ui, s.shuffle_btn, false, accent).clicked() {
@@ -1085,13 +1085,13 @@ fn render_likes_tab(
         ui.label(
             egui::RichText::new(s.likes_title)
                 .font(bold(22.0))
-                .color(TEXT_PRIMARY),
+                .color(text_primary()),
         );
         ui.add_space(8.0);
         ui.label(
             egui::RichText::new(tracks_count(lang, tracks.len()))
                 .font(regular(13.0))
-                .color(TEXT_MUTED),
+                .color(text_muted()),
         );
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             let (rr, rresp) = ui.allocate_exact_size(Vec2::splat(32.0), Sense::click());
@@ -1103,7 +1103,7 @@ fn render_likes_tab(
                 15.0,
                 glass(if rresp.hovered() { 0.14 } else { 0.06 }),
             );
-            paint_lucide(ui.ctx(), ui.painter(), LUCIDE_REFRESH, rr.center(), 15.0, TEXT_PRIMARY);
+            paint_lucide(ui.ctx(), ui.painter(), LUCIDE_REFRESH, rr.center(), 15.0, text_primary());
             if rresp.clicked() && !busy {
                 action.refresh_likes = true;
             }
@@ -1163,7 +1163,7 @@ fn render_likes_tab(
         LUCIDE_SEARCH,
         pos2(fr.left() + 16.0, fr.center().y),
         14.0,
-        if f_focused { TEXT_PRIMARY } else { TEXT_MUTED },
+        if f_focused { text_primary() } else { text_muted() },
     );
     let f_inner = Rect::from_min_max(
         pos2(fr.left() + 32.0, fr.top() + 4.0),
@@ -1178,7 +1178,7 @@ fn render_likes_tab(
             .hint_text(
                 egui::RichText::new(s.likes_filter_hint)
                     .font(regular(13.0))
-                    .color(TEXT_MUTED),
+                    .color(text_muted()),
             ),
     );
     if fclick.clicked() {
@@ -1379,7 +1379,7 @@ fn render_playlists_tab(
         ui.label(
             egui::RichText::new(s.playlists_title)
                 .font(bold(22.0))
-                .color(TEXT_PRIMARY),
+                .color(text_primary()),
         );
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             let (rr, rresp) = ui.allocate_exact_size(Vec2::splat(32.0), Sense::click());
@@ -1391,7 +1391,7 @@ fn render_playlists_tab(
                 15.0,
                 glass(if rresp.hovered() { 0.14 } else { 0.06 }),
             );
-            paint_lucide(ui.ctx(), ui.painter(), LUCIDE_REFRESH, rr.center(), 15.0, TEXT_PRIMARY);
+            paint_lucide(ui.ctx(), ui.painter(), LUCIDE_REFRESH, rr.center(), 15.0, text_primary());
             if rresp.clicked() && !busy {
                 action.refresh_playlists = true;
             }
@@ -1485,13 +1485,13 @@ fn render_queue_tab(
         ui.label(
             egui::RichText::new(s.queue_title)
                 .font(bold(22.0))
-                .color(TEXT_PRIMARY),
+                .color(text_primary()),
         );
         ui.add_space(8.0);
         ui.label(
             egui::RichText::new(tracks_count(lang, queue.len()))
                 .font(regular(13.0))
-                .color(TEXT_MUTED),
+                .color(text_muted()),
         );
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             if !queue.is_empty() {
@@ -1520,7 +1520,7 @@ fn render_queue_tab(
         ui.label(
             egui::RichText::new(crate::library::strings::lib_tr(lang).queue_drag_hint)
                 .font(regular(12.0))
-                .color(TEXT_MUTED),
+                .color(text_muted()),
         );
         ui.add_space(6.0);
     }
