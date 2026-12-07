@@ -393,6 +393,94 @@ mod win32 {
         DeleteObject(font);
     }
 
+
+    const MENU_CLICK_THROUGH: usize = 100;
+    const MENU_COLOR_ORANGE: usize = 201;
+    const MENU_COLOR_CYAN: usize = 202;
+    const MENU_COLOR_GREEN: usize = 203;
+    const MENU_COLOR_WHITE: usize = 204;
+    const MENU_POS_BOTTOM: usize = 301;
+    const MENU_POS_TOP: usize = 302;
+    const MENU_POS_LEFT: usize = 303;
+    const MENU_POS_RIGHT: usize = 304;
+
+    unsafe fn apply_click_through(hwnd: HWND, enabled: bool) {
+        let style = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
+        let flag = WS_EX_TRANSPARENT as isize;
+        let next = if enabled { style | flag } else { style & !flag };
+        SetWindowLongPtrW(hwnd, GWL_EXSTYLE, next);
+        SetWindowPos(hwnd, std::ptr::null_mut(), 0, 0, 0, 0,
+            SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
+    }
+
+    unsafe fn show_overlay_menu(hwnd: HWND) {
+        let menu = CreatePopupMenu();
+        if menu.is_null() { return; }
+        let click_through = STATE.get().map(|state| {
+            state.lock().unwrap_or_else(|e| e.into_inner()).click_through
+        }).unwrap_or(false);
+        let click_label = if click_through {
+            "关闭鼠标穿透（Ctrl+Alt+L）"
+        } else {
+            "开启鼠标穿透（Ctrl+Alt+L）"
+        };
+        let click_w: Vec<u16> = click_label.encode_utf16().chain(std::iter::once(0)).collect();
+        let orange: Vec<u16> = "歌词颜色：橙色".encode_utf16().chain(std::iter::once(0)).collect();
+        let cyan: Vec<u16> = "歌词颜色：青色".encode_utf16().chain(std::iter::once(0)).collect();
+        let green: Vec<u16> = "歌词颜色：绿色".encode_utf16().chain(std::iter::once(0)).collect();
+        let white: Vec<u16> = "歌词颜色：白色".encode_utf16().chain(std::iter::once(0)).collect();
+        let bottom: Vec<u16> = "位置：底部居中".encode_utf16().chain(std::iter::once(0)).collect();
+        let top: Vec<u16> = "位置：顶部居中".encode_utf16().chain(std::iter::once(0)).collect();
+        let left: Vec<u16> = "位置：左下角".encode_utf16().chain(std::iter::once(0)).collect();
+        let right: Vec<u16> = "位置：右下角".encode_utf16().chain(std::iter::once(0)).collect();
+        AppendMenuW(menu, MF_STRING, MENU_CLICK_THROUGH, click_w.as_ptr());
+        AppendMenuW(menu, MF_STRING, MENU_COLOR_ORANGE, orange.as_ptr());
+        AppendMenuW(menu, MF_STRING, MENU_COLOR_CYAN, cyan.as_ptr());
+        AppendMenuW(menu, MF_STRING, MENU_COLOR_GREEN, green.as_ptr());
+        AppendMenuW(menu, MF_STRING, MENU_COLOR_WHITE, white.as_ptr());
+        AppendMenuW(menu, MF_STRING, MENU_POS_BOTTOM, bottom.as_ptr());
+        AppendMenuW(menu, MF_STRING, MENU_POS_TOP, top.as_ptr());
+        AppendMenuW(menu, MF_STRING, MENU_POS_LEFT, left.as_ptr());
+        AppendMenuW(menu, MF_STRING, MENU_POS_RIGHT, right.as_ptr());
+        let mut point: POINT = std::mem::zeroed();
+        GetCursorPos(&mut point);
+        let selected = TrackPopupMenu(menu, TPM_RETURNCMD | TPM_NONOTIFY, point.x, point.y, 0, hwnd, std::ptr::null());
+        DestroyMenu(menu);
+        match selected {
+            MENU_CLICK_THROUGH => {
+                if let Some(state) = STATE.get() {
+                    let mut state = state.lock().unwrap_or_else(|e| e.into_inner());
+                    state.click_through = !state.click_through;
+                    apply_click_through(hwnd, state.click_through);
+                }
+            }
+            MENU_COLOR_ORANGE | MENU_COLOR_CYAN | MENU_COLOR_GREEN | MENU_COLOR_WHITE => {
+                if let Some(state) = STATE.get() {
+                    let mut state = state.lock().unwrap_or_else(|e| e.into_inner());
+                    state.active_color = match selected {
+                        MENU_COLOR_CYAN => 0x00e6d35a,
+                        MENU_COLOR_GREEN => 0x0055d66b,
+                        MENU_COLOR_WHITE => 0x00ffffff,
+                        _ => 0x005fb4ff,
+                    };
+                }
+                windows_sys::Win32::Graphics::Gdi::InvalidateRect(hwnd, std::ptr::null(), 1);
+            }
+            MENU_POS_BOTTOM | MENU_POS_TOP | MENU_POS_LEFT | MENU_POS_RIGHT => {
+                let sw = windows_sys::Win32::UI::WindowsAndMessaging::GetSystemMetrics(0);
+                let sh = windows_sys::Win32::UI::WindowsAndMessaging::GetSystemMetrics(1);
+                let (x, y) = match selected {
+                    MENU_POS_TOP => ((sw - 920) / 2, 50),
+                    MENU_POS_LEFT => (24, sh - 190),
+                    MENU_POS_RIGHT => (sw - 944, sh - 190),
+                    _ => ((sw - 920) / 2, sh - 190),
+                };
+                SetWindowPos(hwnd, HWND_TOPMOST, x, y, 920, 100, SWP_NOACTIVATE | SWP_SHOWWINDOW);
+            }
+            _ => {}
+        }
+    }
+
     unsafe extern "system" fn wnd_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
         match msg {
             // The lyric surface acts as a caption so it can be dragged freely.
