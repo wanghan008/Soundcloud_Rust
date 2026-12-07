@@ -20,7 +20,7 @@ use crate::ui::icons::{paint_lucide, LUCIDE_CHEVRON_LEFT, LUCIDE_REFRESH};
 use crate::ui::main_view::MainViewAction;
 use crate::ui::theme::{
     anim_bool, bold, ease_out_cubic, glass, regular, semibold, with_alpha, ERROR_RED, GREEN_GO,
-    TEXT_MUTED, TEXT_PRIMARY, TEXT_SECONDARY,
+    text_muted, text_primary, text_secondary,
 };
 use crate::ui::widgets::{
     chip_toggle, empty_state, paint_artwork, paint_liquid_glass_card, paint_spinner, pill_button,
@@ -146,7 +146,7 @@ fn render_smart_radio_hero(
                         ui.label(
                             egui::RichText::new(d.smart_hero_title)
                                 .font(bold(16.5))
-                                .color(TEXT_PRIMARY),
+                                .color(text_primary()),
                         );
                         egui::Frame::NONE
                             .fill(with_alpha(accent, 0.16))
@@ -166,7 +166,7 @@ fn render_smart_radio_hero(
                         egui::Label::new(
                             egui::RichText::new(subtitle)
                                 .font(regular(12.5))
-                                .color(TEXT_SECONDARY),
+                                .color(text_secondary()),
                         )
                         .wrap(),
                     );
@@ -306,7 +306,7 @@ fn render_imported_section(
             state.imported_playlists.len()
         ))
         .font(bold(19.0))
-        .color(TEXT_PRIMARY),
+        .color(text_primary()),
     );
     ui.add_space(10.0);
 
@@ -390,7 +390,7 @@ fn render_imported_playlist_detail(
             LUCIDE_CHEVRON_LEFT,
             br.center(),
             16.0,
-            TEXT_PRIMARY,
+            text_primary(),
         );
         if bresp.clicked() {
             action.discover.close_playlist = true;
@@ -399,7 +399,7 @@ fn render_imported_playlist_detail(
         ui.label(
             egui::RichText::new(back_label)
                 .font(semibold(13.5))
-                .color(TEXT_SECONDARY),
+                .color(text_secondary()),
         );
     });
     ui.add_space(12.0);
@@ -431,25 +431,25 @@ fn render_imported_playlist_detail(
                         s.playlist_badge
                     })
                     .font(semibold(10.5))
-                    .color(TEXT_MUTED),
+                    .color(text_muted()),
                 );
             });
             ui.add_space(2.0);
             ui.label(
                 egui::RichText::new(&pl.title)
                     .font(bold(24.0))
-                    .color(TEXT_PRIMARY),
+                    .color(text_primary()),
             );
             ui.horizontal(|ui| {
                 ui.label(
                     egui::RichText::new(&pl.creator)
                         .font(regular(13.0))
-                        .color(TEXT_SECONDARY),
+                        .color(text_secondary()),
                 );
                 ui.label(
                     egui::RichText::new(format!("·  {}", tracks_count(lang, pl.tracks.len())))
                         .font(regular(13.0))
-                        .color(TEXT_SECONDARY),
+                        .color(text_secondary()),
                 );
             });
             ui.add_space(12.0);
@@ -635,7 +635,7 @@ pub fn render_home_tab(ui: &mut Ui, props: HomeViewProps<'_>, action: &mut MainV
         ui.label(
             egui::RichText::new(d.home_title)
                 .font(bold(22.0))
-                .color(TEXT_PRIMARY),
+                .color(text_primary()),
         );
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             if state.home_section != HomeSection::Imported {
@@ -654,7 +654,7 @@ pub fn render_home_tab(ui: &mut Ui, props: HomeViewProps<'_>, action: &mut MainV
                     LUCIDE_REFRESH,
                     rr.center(),
                     15.0,
-                    TEXT_PRIMARY,
+                    text_primary(),
                 );
                 if rresp.clicked() {
                     match state.home_section {
@@ -944,7 +944,7 @@ pub fn render_search_discover(
             playlists.len()
         ))
         .font(bold(20.0))
-        .color(TEXT_PRIMARY),
+        .color(text_primary()),
     );
     ui.add_space(10.0);
 
