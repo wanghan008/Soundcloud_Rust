@@ -64,7 +64,7 @@ use crate::ui::player_bar::{render_player_bar, PlayerBarProps};
 use crate::ui::sidebar::{render_sidebar, SidebarProps};
 use crate::ui::theme::{
     anim_bool, apply_theme, ease_out_cubic, lerp_color, resolve_accent, semibold, with_alpha,
-    BG_BASE, ERROR_RED, GLASS_MODAL, GREEN_GO, TEXT_PRIMARY,
+    ERROR_RED, GLASS_MODAL, GREEN_GO, TEXT_PRIMARY,
 };
 use crate::ui::titlebar::{handle_resize_edges, render_window_controls};
 use crate::ui::widgets::{ambient_backdrop, soft_shadow};
@@ -223,7 +223,7 @@ impl MotlyApp {
         crash_log_path: PathBuf,
         config: AppConfig,
     ) -> Self {
-        apply_theme(egui_ctx);
+        apply_theme(egui_ctx, config.theme_style);
 
         let (event_tx, event_rx) = crossbeam_channel::unbounded();
         let (media_tx, media_rx) = crossbeam_channel::unbounded();
@@ -1793,7 +1793,7 @@ impl MotlyApp {
                 false
             }
             BackdropStyle::SolidDark => {
-                bg_painter.rect_filled(screen, 0.0, BG_BASE);
+                bg_painter.rect_filled(screen, 0.0, crate::ui::theme::theme_background(self.config.theme_style));
                 false
             }
         }
