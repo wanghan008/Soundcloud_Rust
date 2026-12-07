@@ -342,7 +342,7 @@ fn render_synced_lines(
                     for (char_idx, ch) in chars.iter().enumerate() {
                         let color = if (char_idx as f32) < completed.floor() {
                             accent
-                        } else if char_idx as f32 < completed.ceil() && completed.fract() > 0.0 {
+                        } else if (char_idx as f32) < completed.ceil() && completed.fract() > 0.0 {
                             crate::ui::theme::lerp_color(text_primary(), accent, completed.fract())
                         } else {
                             text_primary()
