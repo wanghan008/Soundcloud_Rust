@@ -160,6 +160,9 @@ pub struct AppConfig {
     // Window & System
     #[serde(default = "default_true")]
     pub close_to_tray: bool,
+    // [desktop-lyrics] Optional floating lyrics window (disabled by default).
+    #[serde(default)]
+    pub desktop_lyrics_enabled: bool,
     pub sidebar_collapsed: bool,
 
     // [discover] Autoplay Radio: continue with related tracks when the queue ends.
@@ -217,6 +220,7 @@ impl Default for AppConfig {
             compact_rows: false,
             frameless_titlebar: default_frameless(),
             close_to_tray: true,
+            desktop_lyrics_enabled: false,
             sidebar_collapsed: false,
             autoplay_radio: true, // [discover]
             // [audio]
