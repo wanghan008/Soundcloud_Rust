@@ -1590,24 +1590,30 @@ mod tests {
     use super::*;
 
     #[test]
-    fn default_language_is_english_and_all_variants_have_distinct_translations() {
-        assert_eq!(Language::default(), Language::English);
+    fn default_language_is_chinese_and_all_variants_have_distinct_translations() {
+        assert_eq!(Language::default(), Language::Chinese);
         let en = tr(Language::English);
         let vi = tr(Language::Vietnamese);
+        let zh = tr(Language::Chinese);
 
         assert_ne!(en.settings_title, vi.settings_title);
-        assert_ne!(en.account_card_title, vi.account_card_title);
-        assert_ne!(en.nav_search, vi.nav_search);
+        assert_ne!(en.settings_title, zh.settings_title);
+        assert_ne!(en.account_card_title, zh.account_card_title);
+        assert_ne!(en.nav_search, zh.nav_search);
         assert!(!en.chromium_desc.is_empty());
         assert!(!vi.chromium_desc.is_empty());
+        assert!(!zh.chromium_desc.is_empty());
         assert!(en.gateway_hint.contains("motlysuana.org"));
         assert!(vi.gateway_hint.contains("motlysuana.org"));
+        assert!(zh.gateway_hint.contains("motlysuana.org"));
     }
 
     #[test]
-    fn formatted_helpers_render_clean_english_and_vietnamese() {
+    fn formatted_helpers_render_clean_english_vietnamese_and_chinese() {
         assert_eq!(tracks_count(Language::English, 5), "5 tracks");
         assert_eq!(tracks_count(Language::Vietnamese, 5), "5 bài hát");
+        assert_eq!(tracks_count(Language::Chinese, 5), "5 首歌曲");
+        assert_eq!(eq_preset_label(Language::Chinese, "Bass Boost"), "低音增强");
         assert_eq!(
             eq_preset_label(Language::Vietnamese, "Bass Boost"),
             "Tăng Bass"
@@ -1617,20 +1623,24 @@ mod tests {
         assert!(crossfade_label(Language::Vietnamese, 4.0).contains("4.0"));
         assert_eq!(sleep_preset_min_label(Language::English, 15), "15m");
         assert_eq!(sleep_preset_min_label(Language::Vietnamese, 15), "15p");
+        assert_eq!(sleep_preset_min_label(Language::Chinese, 15), "15 分钟");
         assert_eq!(sleep_countdown_short(Language::English, Some(90.0), false), "1:30");
     }
 
     // [smart-crossfade]
     #[test]
-    fn smart_crossfade_strings_and_labels_are_bilingual() {
+    fn smart_crossfade_strings_and_labels_are_trilingual() {
         let en = tr(Language::English);
         let vi = tr(Language::Vietnamese);
+        let zh = tr(Language::Chinese);
         assert_ne!(en.smart_crossfade_title, vi.smart_crossfade_title);
+        assert_ne!(en.smart_crossfade_title, zh.smart_crossfade_title);
         assert_ne!(en.smart_crossfade_sub, vi.smart_crossfade_sub);
         assert_ne!(en.xf_chip_off, vi.xf_chip_off);
         assert_ne!(en.xf_chip_auto_smart, vi.xf_chip_auto_smart);
         assert!(smart_crossfade_label(Language::English, 5.0, true).contains("Bass Swap"));
         assert!(smart_crossfade_label(Language::Vietnamese, 5.0, true).contains("Đảo Bass"));
+        assert!(smart_crossfade_label(Language::Chinese, 5.0, true).contains("低音交替"));
         assert_eq!(
             smart_crossfade_label(Language::English, 3.0, false),
             crossfade_label(Language::English, 3.0)
@@ -1639,41 +1649,49 @@ mod tests {
 
     // [opt-07]
     #[test]
-    fn low_spec_strings_are_bilingual() {
+    fn low_spec_strings_are_trilingual() {
         let en = tr(Language::English);
         let vi = tr(Language::Vietnamese);
+        let zh = tr(Language::Chinese);
         assert_eq!(en.low_spec_title, "Low-Spec / Potato PC Mode");
         assert_eq!(vi.low_spec_title, "Chế độ Máy yếu (Siêu mượt)");
         assert!(!en.low_spec_sub.is_empty());
         assert!(!vi.low_spec_sub.is_empty());
         assert_ne!(en.low_spec_sub, vi.low_spec_sub);
+        assert_eq!(zh.low_spec_title, "低配置电脑模式");
+        assert!(!zh.low_spec_sub.is_empty());
     }
 
     // [ytm-search]
     #[test]
-    fn ytm_search_strings_are_bilingual_and_mention_links() {
+    fn ytm_search_strings_are_trilingual_and_mention_links() {
         let en = tr(Language::English);
         let vi = tr(Language::Vietnamese);
+        let zh = tr(Language::Chinese);
         assert!(en.search_placeholder_links.contains("Spotify"));
         assert!(en.search_placeholder_links.contains("YouTube"));
         assert!(en.search_placeholder_links.contains("SoundCloud"));
         assert!(vi.search_placeholder_links.contains("Spotify"));
         assert_ne!(en.search_source_ytm, vi.search_source_ytm);
         assert_ne!(en.search_empty_title_ytm, vi.search_empty_title_ytm);
+        assert_ne!(en.search_empty_title_ytm, zh.search_empty_title_ytm);
     }
 
     // [native-adblock]
     #[test]
-    fn native_adblock_strings_and_badge_are_bilingual() {
+    fn native_adblock_strings_and_badge_are_trilingual() {
         let en = tr(Language::English);
         let vi = tr(Language::Vietnamese);
+        let zh = tr(Language::Chinese);
         assert_ne!(en.adblock_card_title, vi.adblock_card_title);
         assert_ne!(en.adblock_toggle_title, vi.adblock_toggle_title);
         assert_ne!(en.hide_previews_title, vi.hide_previews_title);
+        assert_ne!(en.hide_previews_title, zh.hide_previews_title);
         assert_eq!(
             adblock_shield_badge(Language::English, 7),
             "Pure Native Rust · 0 WebView · Blocked: 7"
         );
         assert!(adblock_shield_badge(Language::Vietnamese, 7).contains("Đã chặn: 7"));
+        assert!(adblock_shield_badge(Language::Chinese, 7).contains("已拦截：7"));
     }
 }
