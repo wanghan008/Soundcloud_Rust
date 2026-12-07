@@ -23,7 +23,7 @@ use crate::ui::icons::{
 use crate::ui::now_playing::render_sleep_popup; // [audio]
 use crate::ui::theme::{
     anim_bool, ease_out_cubic, format_duration_secs, glass, lerp_color, regular, semibold, shade,
-    spring_scale, with_alpha, GLASS_MODAL, TEXT_MUTED, TEXT_PRIMARY, TEXT_SECONDARY,
+    spring_scale, with_alpha, glass_modal, text_muted, text_primary, text_secondary,
 };
 use crate::ui::widgets::{
     paint_artwork, paint_liquid_glass_panel, paint_spinner, paint_text_owned, quality_pill,
@@ -356,7 +356,7 @@ pub fn render_player_bar(ctx: &egui::Context, props: PlayerBarProps<'_>) -> Play
                             vec2(tip_w, tip_h),
                         );
                         soft_shadow(&over, bg, 8.0, 12.0, 0.40 * sh);
-                        over.rect_filled(bg, CornerRadius::same(8), with_alpha(GLASS_MODAL, 0.94 * sh));
+                        over.rect_filled(bg, CornerRadius::same(8), with_alpha(glass_modal(), 0.94 * sh));
                         over.rect_stroke(
                             bg,
                             CornerRadius::same(8),
@@ -559,7 +559,7 @@ pub fn render_player_bar(ctx: &egui::Context, props: PlayerBarProps<'_>) -> Play
                     pos2(text_x, cy - 17.5),
                     &track.title,
                     semibold(14.0),
-                    TEXT_PRIMARY,
+                    text_primary(),
                     max_text_w,
                 );
                 let artist_rect = text_elided(
@@ -567,7 +567,7 @@ pub fn render_player_bar(ctx: &egui::Context, props: PlayerBarProps<'_>) -> Play
                     pos2(text_x, cy + 3.0),
                     &track.artist,
                     regular(12.5),
-                    TEXT_SECONDARY,
+                    text_secondary(),
                     layout.artist_max_w,
                 );
                 if let Some(aid) = track.artist_id.filter(|&id| id > 0) {
@@ -659,7 +659,7 @@ pub fn render_player_bar(ctx: &egui::Context, props: PlayerBarProps<'_>) -> Play
                     let hcol = if track.liked {
                         props.accent
                     } else {
-                        lerp_color(TEXT_SECONDARY, TEXT_PRIMARY, hh)
+                        lerp_color(text_secondary(), text_primary(), hh)
                     };
                     paint_heart(ctx, ui.painter(), heart_c, 15.5 * pop, track.liked, hcol);
                     if hresp.clicked() {
@@ -673,7 +673,7 @@ pub fn render_player_bar(ctx: &egui::Context, props: PlayerBarProps<'_>) -> Play
                     pos2(row.left() + 6.0, cy - 8.5),
                     s.ready_to_play,
                     regular(13.0),
-                    TEXT_MUTED,
+                    text_muted(),
                     ready_max_w,
                 );
             }
@@ -879,7 +879,7 @@ pub fn render_player_bar(ctx: &egui::Context, props: PlayerBarProps<'_>) -> Play
                         Align2::LEFT_CENTER,
                         cd,
                         semibold(if compact_badge { 10.5 } else { 11.0 }),
-                        TEXT_PRIMARY,
+                        text_primary(),
                     );
                 } else {
                     if sl_h > 0.01 {
@@ -892,7 +892,7 @@ pub fn render_player_bar(ctx: &egui::Context, props: PlayerBarProps<'_>) -> Play
                         LUCIDE_TIMER,
                         sl_rect.center(),
                         15.5,
-                        lerp_color(TEXT_SECONDARY, Color32::WHITE, sl_h),
+                        lerp_color(text_secondary(), Color32::WHITE, sl_h),
                     );
                 }
                 if let Some(choice) = render_sleep_popup(&sl_resp, props.sleep_status, props.lang) {
@@ -917,7 +917,7 @@ pub fn render_player_bar(ctx: &egui::Context, props: PlayerBarProps<'_>) -> Play
                     } else {
                         12.0
                     }),
-                    TEXT_SECONDARY,
+                    text_secondary(),
                 );
             }
         });
@@ -977,7 +977,7 @@ fn transport_icon(
     let col = if active {
         accent
     } else {
-        lerp_color(TEXT_SECONDARY, Color32::WHITE, h)
+        lerp_color(text_secondary(), Color32::WHITE, h)
     };
     draw(ui.ctx(), ui.painter(), center, icon_size * sc, col);
     if active {
