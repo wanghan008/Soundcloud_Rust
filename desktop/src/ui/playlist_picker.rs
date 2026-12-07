@@ -344,6 +344,8 @@ pub fn render_library_dialog(
             ui.set_width(modal_w);
             match dialog {
                 LibraryDialog::Closed => {}
+                // Playlist creation is intentionally unavailable in the UI.
+                LibraryDialog::CreatePlaylist { .. } => { out = DialogOutcome::Close; }
                 LibraryDialog::AddToPlaylist { tracks, .. } => {
                     dialog_title(ui, ls.dialog_add_title);
                     if own.is_empty() {
