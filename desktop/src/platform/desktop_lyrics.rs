@@ -495,9 +495,9 @@ mod win32 {
             }
             WM_TIMER => {
                 // Poll globally: mouse input is ignored while click-through is enabled.
-                let combo_down = GetAsyncKeyState(VK_CONTROL) < 0
-                    && GetAsyncKeyState(VK_MENU) < 0
-                    && GetAsyncKeyState(VK_L) < 0;
+                let combo_down = GetAsyncKeyState(VK_CONTROL as i32) < 0
+                    && GetAsyncKeyState(VK_MENU as i32) < 0
+                    && GetAsyncKeyState(VK_L as i32) < 0;
                 if let Some(state) = STATE.get() {
                     let mut state = state.lock().unwrap_or_else(|e| e.into_inner());
                     if combo_down && !state.shortcut_held {
