@@ -92,7 +92,7 @@ pub struct DesktopLyricsOverlay {
 
 impl DesktopLyricsOverlay {
     pub fn new() -> Self {
-        let state = Arc::new(Mutex::new(OverlayState::default()));
+        let state = Arc::new(Mutex::new(OverlayState { active_color: 0x005fb4ff, ..OverlayState::default() }));
         #[cfg(target_os = "windows")]
         {
             let hwnd = Arc::new(AtomicIsize::new(0));
@@ -273,19 +273,24 @@ mod win32 {
     use super::*;
     use std::ffi::c_void;
     use std::ptr::null_mut;
-    use windows_sys::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
+    use windows_sys::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM, POINT};
     use windows_sys::Win32::Graphics::Gdi::{
         BeginPaint, CreateFontW, CreateSolidBrush, DeleteObject, EndPaint, FillRect,
         GetCharWidth32W, SelectObject, SetBkMode, SetTextColor, TextOutW, TRANSPARENT,
     };
     use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
     use windows_sys::Win32::UI::WindowsAndMessaging::{
-        CreateWindowExW, DefWindowProcW, DispatchMessageW, GetMessageW, LoadCursorW,
-        PostQuitMessage, RegisterClassW, SetLayeredWindowAttributes, ShowWindow,
-        TranslateMessage, CS_HREDRAW, CS_VREDRAW, CW_USEDEFAULT, HWND_TOPMOST, MSG,
-        SW_HIDE, SW_SHOWNOACTIVATE, SWP_NOACTIVATE, SWP_SHOWWINDOW, WM_DESTROY, WM_NCHITTEST,
-        WM_PAINT, WM_TIMER, WNDCLASSW, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW,
-        WS_EX_TOPMOST, WS_POPUP, HTCAPTION, LWA_COLORKEY, SetWindowPos,
+        AppendMenuW, CreatePopupMenu, CreateWindowExW, DefWindowProcW, DestroyMenu,
+        DispatchMessageW, GetCursorPos, GetMessageW, GetWindowLongPtrW, LoadCursorW,
+        PostMessageW, PostQuitMessage, RegisterClassW, RegisterHotKey, ReleaseCapture,
+        SendMessageW, SetLayeredWindowAttributes, SetWindowLongPtrW, SetWindowPos, ShowWindow,
+        TrackPopupMenu, TranslateMessage, UnregisterHotKey, CS_HREDRAW, CS_VREDRAW, CW_USEDEFAULT,
+        GWL_EXSTYLE, HWND_TOPMOST, MF_STRING, MSG, MOD_ALT, MOD_CONTROL, SW_HIDE,
+        SW_SHOWNOACTIVATE, SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
+        SWP_NOZORDER, SWP_SHOWWINDOW, TPM_NONOTIFY, TPM_RETURNCMD, WM_CONTEXTMENU,
+        WM_DESTROY, WM_HOTKEY, WM_LBUTTONDOWN, WM_NCHITTEST, WM_PAINT, WM_RBUTTONUP,
+        WM_TIMER, WNDCLASSW, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW,
+        WS_EX_TOPMOST, WS_EX_TRANSPARENT, WS_POPUP, HTCAPTION, LWA_COLORKEY,
     };
 
     const CLASS_NAME: &[u16] = &[77,111,116,108,121,68,101,115,107,116,111,112,76,121,114,105,99,115,0];
@@ -320,6 +325,8 @@ mod win32 {
             hwnd_out.store(hwnd as isize, Ordering::Release);
             // Black is the color key: all unused overlay pixels are truly transparent.
             SetLayeredWindowAttributes(hwnd, 0x000000, 255, LWA_COLORKEY);
+            // Ctrl+Alt+L toggles pass-through back off when the overlay ignores the mouse.
+            RegisterHotKey(hwnd, 1, MOD_CONTROL | MOD_ALT, b'L' as u32);
             let sw = windows_sys::Win32::UI::WindowsAndMessaging::GetSystemMetrics(0);
             let sh = windows_sys::Win32::UI::WindowsAndMessaging::GetSystemMetrics(1);
             SetWindowPos(hwnd, HWND_TOPMOST, (sw - 920) / 2, sh - 190, 920, 100, SWP_NOACTIVATE | SWP_SHOWWINDOW);
@@ -334,6 +341,7 @@ mod win32 {
             }
             ShowWindow(hwnd, SW_HIDE);
             windows_sys::Win32::UI::WindowsAndMessaging::DestroyWindow(hwnd);
+            UnregisterHotKey(hwnd, 1);
             hwnd_out.store(0, Ordering::Release);
         }
     }
