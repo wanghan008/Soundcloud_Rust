@@ -94,7 +94,7 @@ pub fn render_settings_view(ui: &mut Ui, props: SettingsViewProps<'_>) -> Settin
                 .color(TEXT_PRIMARY),
         );
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            for option in [Language::Vietnamese, Language::English] {
+            for option in [Language::Chinese, Language::Vietnamese, Language::English] {
                 if chip_toggle(
                     ui,
                     option.native_name(),
