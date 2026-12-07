@@ -344,11 +344,7 @@ pub fn render_library_dialog(
             ui.set_width(modal_w);
             match dialog {
                 LibraryDialog::Closed => {}
-                LibraryDialog::AddToPlaylist {
-                    tracks,
-                    new_title,
-                    private,
-                } => {
+                LibraryDialog::AddToPlaylist { tracks, .. } => {
                     dialog_title(ui, ls.dialog_add_title);
                     if own.is_empty() {
                         ui.label(
@@ -371,46 +367,10 @@ pub fn render_library_dialog(
                                 }
                             });
                     }
-                    ui.add_space(if compact_v { 8.0 } else { 12.0 });
-                    ui.separator();
-                    ui.add_space(if compact_v { 6.0 } else { 8.0 });
-                    ui.label(egui::RichText::new(ls.new_playlist).font(semibold(13.0)).color(TEXT_PRIMARY));
-                    ui.add_space(4.0);
-                    let enter = name_field(ui, new_title, ls.playlist_name_hint);
-                    private_row(ui, private, accent, ls.private_playlist);
-                    ui.add_space(if compact_v { 8.0 } else { 12.0 });
-                    ui.horizontal(|ui| {
-                        let create = pill_button(ui, ls.create_and_add_btn, true, accent).clicked();
-                        if (create || enter) && !new_title.trim().is_empty() {
-                            out = DialogOutcome::Create {
-                                title: new_title.trim().to_string(),
-                                private: *private,
-                                tracks: tracks.clone(),
-                            };
-                        }
-                        if pill_button(ui, ls.cancel_btn, false, accent).clicked() {
-                            out = DialogOutcome::Close;
-                        }
-                    });
-                }
-                LibraryDialog::CreatePlaylist { title, private } => {
-                    dialog_title(ui, ls.dialog_create_title);
-                    let enter = name_field(ui, title, ls.playlist_name_hint);
-                    private_row(ui, private, accent, ls.private_playlist);
                     ui.add_space(12.0);
-                    ui.horizontal(|ui| {
-                        let create = pill_button(ui, ls.create_btn, true, accent).clicked();
-                        if (create || enter) && !title.trim().is_empty() {
-                            out = DialogOutcome::Create {
-                                title: title.trim().to_string(),
-                                private: *private,
-                                tracks: Vec::new(),
-                            };
-                        }
-                        if pill_button(ui, ls.cancel_btn, false, accent).clicked() {
-                            out = DialogOutcome::Close;
-                        }
-                    });
+                    if pill_button(ui, ls.cancel_btn, false, accent).clicked() {
+                        out = DialogOutcome::Close;
+                    }
                 }
                 LibraryDialog::RenamePlaylist { playlist_id, title } => {
                     dialog_title(ui, ls.dialog_rename_title);
