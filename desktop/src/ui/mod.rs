@@ -64,7 +64,7 @@ use crate::ui::player_bar::{render_player_bar, PlayerBarProps};
 use crate::ui::sidebar::{render_sidebar, SidebarProps};
 use crate::ui::theme::{
     anim_bool, apply_theme, ease_out_cubic, lerp_color, resolve_accent, semibold, with_alpha,
-    ERROR_RED, GLASS_MODAL, GREEN_GO, TEXT_PRIMARY,
+    ERROR_RED, glass_modal, GREEN_GO, text_primary,
 };
 use crate::ui::titlebar::{handle_resize_edges, render_window_controls};
 use crate::ui::widgets::{ambient_backdrop, soft_shadow};
@@ -1826,7 +1826,7 @@ impl MotlyApp {
         let max_w = (screen.width() * 0.45).clamp(200.0, 420.0);
         let mut job = egui::text::LayoutJob::single_section(
             toast.message.clone(),
-            egui::text::TextFormat::simple(semibold(12.5), with_alpha(TEXT_PRIMARY, alpha)),
+            egui::text::TextFormat::simple(semibold(12.5), with_alpha(text_primary(), alpha)),
         );
         job.wrap.max_width = max_w - 34.0;
         let galley = ctx.fonts_mut(|f| f.layout_job(job));
@@ -1843,7 +1843,7 @@ impl MotlyApp {
         over.rect_filled(
             rect,
             egui::CornerRadius::same(12),
-            with_alpha(GLASS_MODAL, 0.94 * alpha),
+            with_alpha(glass_modal(), 0.94 * alpha),
         );
         over.rect_stroke(
             rect,
@@ -1859,7 +1859,7 @@ impl MotlyApp {
         over.galley(
             egui::pos2(rect.left() + 24.0, rect.top() + 9.0),
             galley,
-            with_alpha(TEXT_PRIMARY, alpha),
+            with_alpha(text_primary(), alpha),
         );
 
         true
