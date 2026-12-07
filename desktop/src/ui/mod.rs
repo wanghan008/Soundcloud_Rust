@@ -2094,6 +2094,7 @@ impl NativeApp for MotlyApp {
             overlay_payload,
             snap.position_secs,
             snap.is_playing,
+            self.config.playback_speed,
         );
         let sleep_status = self.audio.sleep_status(); // [audio]
 
