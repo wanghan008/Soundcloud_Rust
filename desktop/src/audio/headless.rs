@@ -15,6 +15,7 @@ use std::sync::{Arc, Mutex};
 use crossbeam_channel::{Receiver, Sender};
 
 use crate::api::SoundCloudClient;
+use crate::platform::desktop_lyrics::DesktopLyricsOverlay;
 use crate::audio::engine::{AudioEngine, PlayTrackRequest};
 use crate::audio::media_keys::{MediaAction, MediaController};
 use crate::models::{AppEvent, RepeatMode, Track};
@@ -330,6 +331,7 @@ impl HeadlessController {
         event_tx: Sender<AppEvent>,
         window_hidden: Arc<AtomicBool>,
         wake_ui: Arc<dyn Fn() + Send + Sync>,
+        desktop_lyrics: DesktopLyricsOverlay,
     ) -> Self {
         let (tx, rx): (Sender<BgAction>, Receiver<BgAction>) = crossbeam_channel::unbounded();
         let inner = Arc::new(Mutex::new(SharedInner::default()));
@@ -353,6 +355,7 @@ impl HeadlessController {
                         &event_tx,
                         &window_hidden,
                         &wake_ui,
+                        &desktop_lyrics,
                     );
                 }
             });
@@ -508,6 +511,7 @@ fn handle_bg_action(
     _event_tx: &Sender<AppEvent>,
     _window_hidden: &Arc<AtomicBool>,
     wake_ui: &Arc<dyn Fn() + Send + Sync>,
+    desktop_lyrics: &DesktopLyricsOverlay,
 ) {
     match action {
         BgAction::Play => {
@@ -515,6 +519,7 @@ fn handle_bg_action(
             let snap = audio.snapshot();
             set_headless_playing_global(snap.is_playing);
             media.set_playback(true, snap.position_secs);
+            desktop_lyrics.sync_headless_playback(snap.position_secs, snap.is_playing, audio.playback_speed());
         }
         BgAction::Pause => {
             state
@@ -525,6 +530,7 @@ fn handle_bg_action(
             set_headless_playing_global(false);
             let snap = audio.snapshot();
             media.set_playback(false, snap.position_secs);
+            desktop_lyrics.sync_headless_playback(snap.position_secs, false, audio.playback_speed());
         }
         BgAction::Toggle => {
             let snap = audio.snapshot();
@@ -538,8 +544,9 @@ fn handle_bg_action(
                 }
                 set_headless_playing_global(now_playing);
                 media.set_playback(now_playing, snap.position_secs);
+                desktop_lyrics.sync_headless_playback(snap.position_secs, now_playing, audio.playback_speed());
             } else {
-                play_index_locked(state, 0, client, audio, media);
+                play_index_locked(state, 0, client, audio, media, rt, desktop_lyrics);
             }
         }
         BgAction::SeekTo(secs) => {
@@ -560,6 +567,7 @@ fn handle_bg_action(
             let target = (snap.position_secs + delta).max(0.0);
             audio.seek_async(client.clone(), target);
             media.set_playback(snap.is_playing, target);
+            desktop_lyrics.sync_headless_playback(target, snap.is_playing, audio.playback_speed());
         }
         BgAction::Next => {
             record_tray_listen_locked(state, has_pending_signals, audio, false);
@@ -575,7 +583,7 @@ fn handle_bg_action(
                 }
             };
             if let Some(idx) = next_idx {
-                play_index_locked(state, idx, client, audio, media);
+                play_index_locked(state, idx, client, audio, media, rt, desktop_lyrics);
             }
         }
         BgAction::AudioEnded => {
@@ -599,7 +607,7 @@ fn handle_bg_action(
             } else {
                 set_headless_playing_global(false);
                 // [discover] Non-blocking Autoplay Radio when the queue ends while hidden to tray.
-                spawn_autoplay_radio(state, rt, client, audio, media, wake_ui);
+                spawn_autoplay_radio(state, rt, client, audio, media, wake_ui, desktop_lyrics);
             }
         }
         BgAction::Previous => {
@@ -680,6 +688,8 @@ fn play_index_locked(
     client: &SoundCloudClient,
     audio: &AudioEngine,
     media: &MediaController,
+    rt: &tokio::runtime::Handle,
+    desktop_lyrics: &DesktopLyricsOverlay,
 ) {
     let (track, prefer_hq, cache_limit_mb) = {
         let mut g = state.lock().unwrap_or_else(|e| e.into_inner());
@@ -695,6 +705,7 @@ fn play_index_locked(
     };
 
     set_headless_playing_global(true);
+    desktop_lyrics.on_headless_track_changed(rt, &track, 0.0, true, audio.playback_speed());
     media.set_metadata(&track.title, &track.artist, track.duration_ms as f64 / 1000.0);
     media.set_playback(true, 0.0);
 
@@ -722,6 +733,7 @@ fn spawn_autoplay_radio(
     audio: &AudioEngine,
     media: &MediaController,
     wake_ui: &Arc<dyn Fn() + Send + Sync>,
+    desktop_lyrics: &DesktopLyricsOverlay,
 ) {
     let Some(PendingRadioFetch {
         seed,
@@ -741,6 +753,8 @@ fn spawn_autoplay_radio(
     let audio_cl = audio.clone();
     let media_cl = media.clone();
     let wake_cl = wake_ui.clone();
+    let lyrics_cl = desktop_lyrics.clone();
+    let rt_cl = rt.clone();
 
     rt.spawn(async move {
         let seed_id = seed.id;
@@ -763,7 +777,7 @@ fn spawn_autoplay_radio(
             .unwrap_or_else(|e| e.into_inner())
             .finish_radio_fetch(fetch_gen, seed_id, picked);
         if let Some(idx) = start {
-            play_index_locked(&state_cl, idx, &client_cl, &audio_cl, &media_cl);
+            play_index_locked(&state_cl, idx, &client_cl, &audio_cl, &media_cl, &rt_cl, &lyrics_cl);
             wake_cl();
         }
     });
