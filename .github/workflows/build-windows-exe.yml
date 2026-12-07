@@ -14,7 +14,7 @@ on:
       source_ref:
         description: "Branch, tag, or commit to build"
         required: true
-        default: "feat/chinese-ui"
+        default: "feat/playlist-gateway"
         type: string
 
 permissions:
