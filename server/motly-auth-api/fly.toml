@@ -1,0 +1,38 @@
+# Replace the app name with the unique name created in your Fly.io account.
+app = "replace-with-your-unique-soundcloud-gateway-name"
+primary_region = "nrt"
+
+kill_signal = "SIGINT"
+kill_timeout = 15
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  PORT = "8080"
+  DATA_DIR = "/data"
+  SESSION_TTL_DAYS = "3650"
+  TRUST_PROXY = "true"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "off"
+  auto_start_machines = true
+
+[[http_service.checks]]
+  grace_period = "10s"
+  interval = "30s"
+  method = "GET"
+  path = "/healthz"
+  timeout = "5s"
+
+[[mounts]]
+  source = "gateway_data"
+  destination = "/data"
+  initial_size = "1gb"
+
+[[vm]]
+  cpu_kind = "shared"
+  cpus = 1
+  memory = "512mb"
