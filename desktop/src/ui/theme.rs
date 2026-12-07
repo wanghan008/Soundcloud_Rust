@@ -7,7 +7,7 @@ use egui::{
     Visuals,
 };
 
-use crate::config::AccentMode;
+use crate::config::{AccentMode, ThemeStyle};
 
 const fn rgba(r: u8, g: u8, b: u8, a: u8) -> Color32 {
     Color32::from_rgba_premultiplied(
@@ -127,7 +127,7 @@ pub fn bold(size: f32) -> FontId {
     FontId::new(size, bold_family())
 }
 
-pub fn apply_theme(ctx: &egui::Context) {
+pub fn apply_theme(ctx: &egui::Context, theme: ThemeStyle) {
     load_system_fonts(ctx);
 
     let mut style = (*ctx.style()).clone();
@@ -146,7 +146,7 @@ pub fn apply_theme(ctx: &egui::Context) {
 
     visuals.window_corner_radius = RADIUS_PANEL;
     visuals.menu_corner_radius = RADIUS_CARD;
-    visuals.window_stroke = Stroke::new(1.0_f32, glass(0.08));
+    visuals.window_stroke = Stroke::new(1.0_f32, if light { Color32::from_black_alpha(24) } else { glass(0.08) });
     visuals.interact_cursor = Some(CursorIcon::PointingHand);
 
     visuals.selection.bg_fill = with_alpha(ACCENT, 0.28);
@@ -155,34 +155,34 @@ pub fn apply_theme(ctx: &egui::Context) {
     visuals.warn_fg_color = ACCENT;
     visuals.error_fg_color = ERROR_RED;
 
-    visuals.widgets.noninteractive.bg_fill = glass(0.045);
-    visuals.widgets.noninteractive.weak_bg_fill = glass(0.035);
-    visuals.widgets.noninteractive.bg_stroke = Stroke::new(1.0_f32, glass(0.06));
-    visuals.widgets.noninteractive.fg_stroke = Stroke::new(1.0_f32, TEXT_PRIMARY);
+    visuals.widgets.noninteractive.bg_fill = if light { input } else { with_alpha(Color32::WHITE, 0.045) };
+    visuals.widgets.noninteractive.weak_bg_fill = if light { input } else { with_alpha(Color32::WHITE, 0.035) };
+    visuals.widgets.noninteractive.bg_stroke = Stroke::new(1.0_f32, if light { Color32::from_black_alpha(18) } else { with_alpha(Color32::WHITE, 0.06) });
+    visuals.widgets.noninteractive.fg_stroke = Stroke::new(1.0_f32, primary);
     visuals.widgets.noninteractive.corner_radius = RADIUS_ROW;
 
-    visuals.widgets.inactive.bg_fill = glass(0.055);
-    visuals.widgets.inactive.weak_bg_fill = glass(0.045);
+    visuals.widgets.inactive.bg_fill = if light { input } else { with_alpha(Color32::WHITE, 0.055) };
+    visuals.widgets.inactive.weak_bg_fill = if light { input } else { with_alpha(Color32::WHITE, 0.045) };
     visuals.widgets.inactive.bg_stroke = Stroke::NONE;
-    visuals.widgets.inactive.fg_stroke = Stroke::new(1.0_f32, TEXT_PRIMARY);
+    visuals.widgets.inactive.fg_stroke = Stroke::new(1.0_f32, primary);
     visuals.widgets.inactive.corner_radius = RADIUS_ROW;
 
-    visuals.widgets.hovered.bg_fill = glass(0.095);
-    visuals.widgets.hovered.weak_bg_fill = glass(0.085);
-    visuals.widgets.hovered.bg_stroke = Stroke::new(1.0_f32, glass(0.10));
+    visuals.widgets.hovered.bg_fill = if light { Color32::from_rgb(225,232,242) } else { with_alpha(Color32::WHITE, 0.095) };
+    visuals.widgets.hovered.weak_bg_fill = if light { Color32::from_rgb(225,232,242) } else { with_alpha(Color32::WHITE, 0.085) };
+    visuals.widgets.hovered.bg_stroke = Stroke::new(1.0_f32, if light { Color32::from_black_alpha(32) } else { with_alpha(Color32::WHITE, 0.10) });
     visuals.widgets.hovered.fg_stroke = Stroke::new(1.0_f32, Color32::WHITE);
     visuals.widgets.hovered.corner_radius = RADIUS_ROW;
     visuals.widgets.hovered.expansion = 0.0;
 
-    visuals.widgets.active.bg_fill = ACCENT;
-    visuals.widgets.active.weak_bg_fill = ACCENT;
+    visuals.widgets.active.bg_fill = accent;
+    visuals.widgets.active.weak_bg_fill = accent;
     visuals.widgets.active.bg_stroke = Stroke::NONE;
     visuals.widgets.active.fg_stroke = Stroke::new(1.0_f32, Color32::WHITE);
     visuals.widgets.active.corner_radius = RADIUS_ROW;
     visuals.widgets.active.expansion = 0.0;
 
-    visuals.widgets.open.bg_fill = glass(0.095);
-    visuals.widgets.open.weak_bg_fill = glass(0.095);
+    visuals.widgets.open.bg_fill = if light { input } else { with_alpha(Color32::WHITE, 0.095) };
+    visuals.widgets.open.weak_bg_fill = if light { input } else { with_alpha(Color32::WHITE, 0.095) };
     visuals.widgets.open.corner_radius = RADIUS_ROW;
 
     style.visuals = visuals;
