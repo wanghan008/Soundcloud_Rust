@@ -207,7 +207,7 @@ pub fn render_waveform_seek(ui: &mut Ui, rect: Rect, state: &mut DiscoverState, 
             Align2::CENTER_BOTTOM,
             label,
             semibold(11.5),
-            Color32::WHITE,
+            crate::ui::theme::text_primary(),
         );
     }
 }
