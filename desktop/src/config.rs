@@ -44,6 +44,10 @@ impl BackdropStyle {
             (Language::Vietnamese, Self::StaticCover) => "Nền ảnh bìa mờ tĩnh",
             (Language::Vietnamese, Self::AmbientGlow) => "Ánh sáng màu tỏa nhẹ",
             (Language::Vietnamese, Self::SolidDark) => "Nền tối đơn giản",
+            (Language::Chinese, Self::Kawarp) => "动态封面模糊",
+            (Language::Chinese, Self::StaticCover) => "静态封面模糊",
+            (Language::Chinese, Self::AmbientGlow) => "环境光晕",
+            (Language::Chinese, Self::SolidDark) => "纯色深色背景",
         }
     }
 }
@@ -86,6 +90,12 @@ impl AccentMode {
             (Language::Vietnamese, Self::Violet) => "Tím",
             (Language::Vietnamese, Self::Emerald) => "Xanh ngọc",
             (Language::Vietnamese, Self::Sky) => "Xanh da trời",
+            (Language::Chinese, Self::Dynamic) => "自动（封面取色）",
+            (Language::Chinese, Self::SoundCloudOrange) => "SoundCloud 橙",
+            (Language::Chinese, Self::Crimson) => "绯红",
+            (Language::Chinese, Self::Violet) => "紫色",
+            (Language::Chinese, Self::Emerald) => "翠绿",
+            (Language::Chinese, Self::Sky) => "天蓝",
         }
     }
 
@@ -658,7 +668,7 @@ mod tests {
         assert!(loaded.close_to_tray);
         assert!(loaded.eq_no_clip);
         assert_eq!(loaded.backdrop_style, BackdropStyle::Kawarp);
-        assert_eq!(loaded.language, Language::English);
+        assert_eq!(loaded.language, Language::Chinese);
         assert_eq!(loaded.oauth_api_host, None);
 
         let _ = fs::remove_dir_all(&dir);

@@ -1129,6 +1129,7 @@ pub fn format_settings_taste_summary(lang: Language, s: TasteSummary) -> String 
         return match lang {
             Language::English => "Taste profile: learns automatically as you listen".to_string(),
             Language::Vietnamese => "Hồ sơ gu nhạc: tự động học khi bạn nghe nhạc".to_string(),
+            Language::Chinese => "口味画像：会在聆听过程中自动学习".to_string(),
         };
     }
     match lang {
@@ -1138,6 +1139,10 @@ pub fn format_settings_taste_summary(lang: Language, s: TasteSummary) -> String 
         ),
         Language::Vietnamese => format!(
             "Đã học: {} nghệ sĩ yêu thích · {} bài nghe trọn · {} lần lướt nhanh",
+            s.favorite_artists, s.completed_tracks, s.total_fast_skips
+        ),
+        Language::Chinese => format!(
+            "已学习：{} 位喜爱艺人 · {} 首完整播放歌曲 · {} 次快速跳过",
             s.favorite_artists, s.completed_tracks, s.total_fast_skips
         ),
     }
@@ -1155,6 +1160,10 @@ pub fn format_home_hero_subtitle(lang: Language, s: TasteSummary) -> String {
                 "Đài phát đa hạt giống tự học từ bài nghe trọn, lượt thích & lướt <20s · 80% hợp gu, 20% mới"
                     .to_string()
             }
+            Language::Chinese => {
+                "多种子智能混播，会根据完整播放、喜欢和少于 20 秒的跳过行为调整 · 80% 符合口味，20% 探索新内容"
+                    .to_string()
+            }
         };
     }
     match lang {
@@ -1168,6 +1177,11 @@ pub fn format_home_hero_subtitle(lang: Language, s: TasteSummary) -> String {
             s.favorite_artists.max(1),
             s.completed_tracks
         ),
+        Language::Chinese => format!(
+            "基于 {} 位喜爱艺人和 {} 首完整播放歌曲 · 80% 符合口味，20% 探索新内容",
+            s.favorite_artists.max(1),
+            s.completed_tracks
+        ),
     }
 }
 
@@ -1176,6 +1190,7 @@ pub fn format_smart_mix_toast(lang: Language, count: usize) -> String {
     match lang {
         Language::English => format!("Smart Radio: queued {count} personalized tracks"),
         Language::Vietnamese => format!("Đài phát Thông minh: đã lên danh sách {count} bài hợp gu"),
+        Language::Chinese => format!("智能电台：已加入 {count} 首个性化歌曲"),
     }
 }
 

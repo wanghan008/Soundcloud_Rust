@@ -2514,10 +2514,31 @@ static VIETNAMESE_IMPORT: ImportStrings = ImportStrings {
     toast_clipboard_not_link: "Bộ nhớ tạm không chứa liên kết Spotify, YouTube hoặc SoundCloud",
 };
 
+static CHINESE_IMPORT: ImportStrings = ImportStrings {
+    home_import_tab: "Spotify 和 YouTube",
+    import_url_hint: "粘贴 Spotify、YouTube 或 YouTube Music 的播放列表、专辑或歌曲链接……",
+    import_btn: "导入链接",
+    paste_import_btn: "粘贴并导入",
+    importing_btn: "正在导入……",
+    save_imported_btn: "保存已导入的播放列表",
+    saved_imported_btn: "已保存 ✓",
+    save_imported_tip: "保存到本地，随时重新打开此播放列表（无需登录账号）",
+    unsave_imported_tip: "点击可从已保存的导入列表中移除",
+    sync_to_sc_btn: "添加到播放列表……",
+    sync_to_sc_tip: "将所有匹配的歌曲添加到 SoundCloud 播放列表",
+    saved_empty_title: "从 Spotify 和 YouTube 导入",
+    saved_empty_sub: "将 Spotify、YouTube Music 或 YouTube 的播放列表、专辑或歌曲链接粘贴到上方（或顶部搜索栏），即可立即播放。",
+    saved_section_label: "已保存的导入播放列表",
+    toast_playlist_saved: "已保存到导入播放列表",
+    toast_playlist_removed: "已从导入播放列表中移除",
+    toast_clipboard_not_link: "剪贴板中不包含 Spotify、YouTube 或 SoundCloud 链接",
+};
+
 pub const fn imp_tr(lang: Language) -> &'static ImportStrings {
     match lang {
         Language::English => &ENGLISH_IMPORT,
         Language::Vietnamese => &VIETNAMESE_IMPORT,
+        Language::Chinese => &CHINESE_IMPORT,
     }
 }
 
@@ -2532,6 +2553,8 @@ pub fn importing_from_platform_toast(
         (Language::English, false) => format!("Matching track from {name}..."),
         (Language::Vietnamese, true) => format!("Đang nhập danh sách nhạc từ {name}..."),
         (Language::Vietnamese, false) => format!("Đang tìm bản nhạc chuẩn từ {name}..."),
+        (Language::Chinese, true) => format!("正在从 {name} 导入播放列表……"),
+        (Language::Chinese, false) => format!("正在匹配来自 {name} 的歌曲……"),
     }
 }
 
@@ -2539,6 +2562,7 @@ pub fn imported_playlist_ready_toast(lang: Language, title: &str, count: usize) 
     match lang {
         Language::English => format!("Imported '{title}' ({count} playable tracks)"),
         Language::Vietnamese => format!("Đã nhập '{title}' ({count} bài hát phát ngay)"),
+        Language::Chinese => format!("已导入“{title}”（{count} 首可播放歌曲）"),
     }
 }
 
