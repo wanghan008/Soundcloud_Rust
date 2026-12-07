@@ -5,12 +5,15 @@ use std::sync::{Arc, Mutex};
 use std::thread::{self, JoinHandle};
 use std::time::Instant;
 
-use crate::api::lyrics::{LyricLine, LyricsPayload};
+use crate::api::lyrics::{fetch_lyrics_for_track, LyricLine, LyricsPayload};
+use crate::models::Track;
+use tokio::runtime::Handle;
 
 #[derive(Clone, Default)]
 struct OverlayState {
     enabled: bool,
     visible: bool,
+    tray_mode: bool,
     track_id: Option<u64>,
     lines: Vec<LyricLine>,
     position_secs: f64,
@@ -35,6 +38,7 @@ impl OverlayState {
     }
 }
 
+#[derive(Clone)]
 pub struct DesktopLyricsOverlay {
     state: Arc<Mutex<OverlayState>>,
     #[cfg(target_os = "windows")]
@@ -42,7 +46,7 @@ pub struct DesktopLyricsOverlay {
     #[cfg(target_os = "windows")]
     stop: Arc<AtomicBool>,
     #[cfg(target_os = "windows")]
-    worker: Mutex<Option<JoinHandle<()>>>,
+    worker: Arc<Mutex<Option<JoinHandle<()>>>>,
 }
 
 impl DesktopLyricsOverlay {
@@ -59,7 +63,7 @@ impl DesktopLyricsOverlay {
                 .name("desktop-lyrics-overlay".into())
                 .spawn(move || win32::run(worker_state, worker_hwnd, worker_stop))
                 .ok();
-            return Self { state, hwnd, stop, worker: Mutex::new(worker) };
+            return Self { state, hwnd, stop, worker: Arc::new(Mutex::new(worker)) };
         }
         #[cfg(not(target_os = "windows"))]
         Self { state }
@@ -90,6 +94,7 @@ impl DesktopLyricsOverlay {
         state.updated_at = Some(Instant::now());
         if !enabled {
             state.visible = false;
+            state.tray_mode = false;
         }
         drop(state);
         #[cfg(target_os = "windows")]
@@ -98,10 +103,79 @@ impl DesktopLyricsOverlay {
 
     pub fn set_tray_visible(&self, visible: bool) {
         let mut state = self.state.lock().unwrap_or_else(|e| e.into_inner());
+        state.tray_mode = visible;
         state.visible = visible && state.enabled && !state.lines.is_empty();
         drop(state);
         #[cfg(target_os = "windows")]
         self.refresh_window();
+    }
+
+    /// Fetch lyrics on the headless playback path so track changes work while egui is parked.
+    pub fn on_headless_track_changed(&self, rt: &Handle, track: &Track, position_secs: f64, is_playing: bool, playback_speed: f32) {
+        let track_id = track.id;
+        {
+            let mut state = self.state.lock().unwrap_or_else(|e| e.into_inner());
+            state.track_id = Some(track_id);
+            state.lines.clear();
+            state.position_secs = position_secs.max(0.0);
+            state.is_playing = is_playing;
+            state.playback_speed = playback_speed;
+            state.updated_at = Some(Instant::now());
+            state.visible = state.tray_mode && state.enabled;
+            if !state.enabled {
+                state.visible = false;
+                return;
+            }
+        }
+        #[cfg(target_os = "windows")]
+        self.refresh_window();
+
+        let shared = self.state.clone();
+        #[cfg(target_os = "windows")]
+        let hwnd = self.hwnd.clone();
+        let title = track.title.clone();
+        let artist = track.artist.clone();
+        let duration_ms = track.duration_ms;
+        rt.spawn(async move {
+            let payload = fetch_lyrics_for_track(&title, &artist, duration_ms)
+                .await
+                .unwrap_or(LyricsPayload::NotFound);
+            let mut state = shared.lock().unwrap_or_else(|e| e.into_inner());
+            if state.enabled && state.track_id == Some(track_id) {
+                state.lines = match payload {
+                    LyricsPayload::Synced(lines) => lines,
+                    _ => Vec::new(),
+                };
+                state.visible = state.tray_mode && !state.lines.is_empty();
+                drop(state);
+                #[cfg(target_os = "windows")]
+                {
+                    let handle = hwnd.load(Ordering::Acquire);
+                    if handle != 0 {
+                        let visible = {
+                            let state = shared.lock().unwrap_or_else(|e| e.into_inner());
+                            state.visible && state.enabled
+                        };
+                        unsafe {
+                            use windows_sys::Win32::UI::WindowsAndMessaging::{InvalidateRect, ShowWindow, SW_HIDE, SW_SHOWNOACTIVATE};
+                            ShowWindow(handle as _, if visible { SW_SHOWNOACTIVATE } else { SW_HIDE });
+                            if visible {
+                                let _ = InvalidateRect(handle as _, std::ptr::null(), 1);
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    /// Re-anchor lyric timing after pause, resume, or seek while the main window is hidden.
+    pub fn sync_headless_playback(&self, position_secs: f64, is_playing: bool, playback_speed: f32) {
+        let mut state = self.state.lock().unwrap_or_else(|e| e.into_inner());
+        state.position_secs = if position_secs.is_finite() { position_secs.max(0.0) } else { 0.0 };
+        state.is_playing = is_playing;
+        state.playback_speed = playback_speed;
+        state.updated_at = Some(Instant::now());
     }
 
     pub fn shutdown(&self) {
@@ -124,13 +198,18 @@ impl DesktopLyricsOverlay {
         let hwnd = self.hwnd.load(Ordering::Acquire);
         if hwnd == 0 { return; }
         unsafe {
-            use windows_sys::Win32::UI::WindowsAndMessaging::{InvalidateRect, PostMessageW, ShowWindow, SW_HIDE, SW_SHOWNOACTIVATE, WM_CLOSE};
+            use windows_sys::Win32::UI::WindowsAndMessaging::{InvalidateRect, KillTimer, PostMessageW, SetTimer, ShowWindow, SW_HIDE, SW_SHOWNOACTIVATE, WM_CLOSE};
             let visible = {
                 let state = self.state.lock().unwrap_or_else(|e| e.into_inner());
                 state.visible && state.enabled && !state.lines.is_empty()
             };
             ShowWindow(hwnd as _, if visible { SW_SHOWNOACTIVATE } else { SW_HIDE });
-            let _ = InvalidateRect(hwnd as _, std::ptr::null(), 1);
+            if visible {
+                SetTimer(hwnd as _, 1, 100, None);
+                let _ = InvalidateRect(hwnd as _, std::ptr::null(), 1);
+            } else {
+                KillTimer(hwnd as _, 1);
+            }
             if self.stop.load(Ordering::Acquire) {
                 let _ = PostMessageW(hwnd as _, WM_CLOSE, 0, 0);
             }
@@ -140,12 +219,6 @@ impl DesktopLyricsOverlay {
 
 impl Default for DesktopLyricsOverlay {
     fn default() -> Self { Self::new() }
-}
-
-impl Drop for DesktopLyricsOverlay {
-    fn drop(&mut self) {
-        self.shutdown();
-    }
 }
 
 #[cfg(target_os = "windows")]
@@ -213,6 +286,7 @@ mod win32 {
                 DispatchMessageW(&msg);
             }
             ShowWindow(hwnd, SW_HIDE);
+            windows_sys::Win32::UI::WindowsAndMessaging::DestroyWindow(hwnd);
             hwnd_out.store(0, Ordering::Release);
         }
     }
