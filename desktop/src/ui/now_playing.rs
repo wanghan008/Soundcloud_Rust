@@ -19,7 +19,7 @@ use crate::ui::icons::{
 use crate::ui::lyrics_view::{render_lyrics_pane, LyricsViewState};
 use crate::ui::theme::{
     anim_bool, bold, ease_out_cubic, glass, lerp_color, regular, semibold, with_alpha,
-    AMBER_PREVIEW, GREEN_GO, TEXT_MUTED, TEXT_PRIMARY, TEXT_SECONDARY,
+    AMBER_PREVIEW, GREEN_GO, text_muted, text_primary, text_secondary,
 };
 use crate::ui::titlebar::{drag_area, right_controls_width, TITLEBAR_HEIGHT};
 use crate::ui::widgets::{
@@ -79,7 +79,7 @@ pub fn render_sleep_popup(
             ui.label(
                 egui::RichText::new(s.sleep_timer_title)
                     .font(semibold(12.5))
-                    .color(TEXT_PRIMARY),
+                    .color(text_primary()),
             );
             if let Some(st) = sleep_status {
                 let banner = sleep_status_banner(
@@ -234,7 +234,7 @@ pub fn render_now_playing(ui: &mut Ui, props: NowPlayingProps<'_>) -> NowPlaying
         LUCIDE_CHEVRON_DOWN,
         close_rect.center(),
         18.0,
-        lerp_color(TEXT_SECONDARY, Color32::WHITE, ch),
+        lerp_color(text_secondary(), Color32::WHITE, ch),
     );
     if close_resp.clicked() {
         action.close = true;
@@ -265,7 +265,7 @@ pub fn render_now_playing(ui: &mut Ui, props: NowPlayingProps<'_>) -> NowPlaying
             Align2::LEFT_CENTER,
             s.now_playing_upper,
             semibold(11.5),
-            TEXT_MUTED,
+            text_muted(),
         );
     } else {
         let show_upper_label = header_rect.width() >= 450.0;
@@ -273,14 +273,14 @@ pub fn render_now_playing(ui: &mut Ui, props: NowPlayingProps<'_>) -> NowPlaying
             let g = ui.painter().layout_no_wrap(
                 s.now_playing_upper.to_string(),
                 semibold(11.5),
-                TEXT_MUTED,
+                text_muted(),
             );
             let txt_x = close_rect.right() + 12.0;
             let right_after_txt = txt_x + g.size().x + 14.0;
             ui.painter().galley(
                 pos2(txt_x, close_rect.center().y - g.size().y * 0.5),
                 g,
-                TEXT_MUTED,
+                text_muted(),
             );
             right_after_txt
         } else {
@@ -346,7 +346,7 @@ pub fn render_now_playing(ui: &mut Ui, props: NowPlayingProps<'_>) -> NowPlaying
             ui.label(
                 egui::RichText::new(s.nothing_playing)
                     .font(semibold(18.0))
-                    .color(TEXT_PRIMARY),
+                    .color(text_primary()),
             );
         });
         return action;
@@ -393,7 +393,7 @@ pub fn render_now_playing(ui: &mut Ui, props: NowPlayingProps<'_>) -> NowPlaying
             ui.add_space(hm.after_art_gap);
             let title_rich = egui::RichText::new(&track.title)
                 .font(bold(hm.title_font_px))
-                .color(TEXT_PRIMARY);
+                .color(text_primary());
             if left_rect.height() < 310.0 {
                 ui.add(egui::Label::new(title_rich).truncate());
             } else {
@@ -405,7 +405,7 @@ pub fn render_now_playing(ui: &mut Ui, props: NowPlayingProps<'_>) -> NowPlaying
                 let artist_lbl = egui::Label::new(
                     egui::RichText::new(&track.artist)
                         .font(regular(hm.artist_font_px))
-                        .color(TEXT_SECONDARY),
+                        .color(text_secondary()),
                 )
                 .truncate()
                 .sense(Sense::click());
@@ -430,7 +430,7 @@ pub fn render_now_playing(ui: &mut Ui, props: NowPlayingProps<'_>) -> NowPlaying
                     egui::Label::new(
                         egui::RichText::new(&track.artist)
                             .font(regular(hm.artist_font_px))
-                            .color(TEXT_SECONDARY),
+                            .color(text_secondary()),
                     )
                     .truncate(),
                 );
@@ -514,7 +514,7 @@ pub fn render_now_playing(ui: &mut Ui, props: NowPlayingProps<'_>) -> NowPlaying
                     if track.liked {
                         props.accent
                     } else {
-                        lerp_color(TEXT_SECONDARY, Color32::WHITE, lh)
+                        lerp_color(text_secondary(), Color32::WHITE, lh)
                     },
                 );
                 if lresp.clicked() {
@@ -536,7 +536,7 @@ pub fn render_now_playing(ui: &mut Ui, props: NowPlayingProps<'_>) -> NowPlaying
                         LUCIDE_COPY,
                         cr.center(),
                         if hm.compact_vertical { 14.0 } else { 15.5 },
-                        lerp_color(TEXT_SECONDARY, Color32::WHITE, ch),
+                        lerp_color(text_secondary(), Color32::WHITE, ch),
                     );
                     if cresp.clicked() {
                         action.copy_link = Some(url.clone());
@@ -583,7 +583,7 @@ pub fn render_now_playing(ui: &mut Ui, props: NowPlayingProps<'_>) -> NowPlaying
                         Align2::LEFT_CENTER,
                         cd,
                         semibold(11.5),
-                        TEXT_PRIMARY,
+                        text_primary(),
                     );
                 } else {
                     ui.painter()
@@ -594,7 +594,7 @@ pub fn render_now_playing(ui: &mut Ui, props: NowPlayingProps<'_>) -> NowPlaying
                         LUCIDE_TIMER,
                         slr.center(),
                         if hm.compact_vertical { 14.0 } else { 15.5 },
-                        lerp_color(TEXT_SECONDARY, Color32::WHITE, slh),
+                        lerp_color(text_secondary(), Color32::WHITE, slh),
                     );
                 }
                 if let Some(choice) = render_sleep_popup(&slresp, props.sleep_status, props.lang) {
@@ -675,7 +675,7 @@ pub fn render_now_playing(ui: &mut Ui, props: NowPlayingProps<'_>) -> NowPlaying
                 ui.label(
                     egui::RichText::new(heading)
                         .font(semibold(13.5))
-                        .color(TEXT_PRIMARY),
+                        .color(text_primary()),
                 );
             }
 
@@ -710,7 +710,7 @@ pub fn render_now_playing(ui: &mut Ui, props: NowPlayingProps<'_>) -> NowPlaying
                     LUCIDE_TRASH,
                     tr_r.center(),
                     14.5,
-                    lerp_color(TEXT_SECONDARY, Color32::WHITE, th),
+                    lerp_color(text_secondary(), Color32::WHITE, th),
                 );
                 if tresp.clicked() {
                     action.clear_queue = true;
@@ -731,7 +731,7 @@ pub fn render_now_playing(ui: &mut Ui, props: NowPlayingProps<'_>) -> NowPlaying
                     LUCIDE_SHUFFLE,
                     sr.center(),
                     14.5,
-                    lerp_color(TEXT_SECONDARY, Color32::WHITE, sh),
+                    lerp_color(text_secondary(), Color32::WHITE, sh),
                 );
                 if sresp.clicked() {
                     action.shuffle_queue = true;
@@ -774,7 +774,7 @@ pub fn render_now_playing(ui: &mut Ui, props: NowPlayingProps<'_>) -> NowPlaying
                 rui.label(
                     egui::RichText::new(crate::library::strings::lib_tr(props.lang).queue_drag_hint)
                         .font(regular(11.0))
-                        .color(TEXT_MUTED),
+                        .color(text_muted()),
                 );
             }
             rui.add_space(6.0);
