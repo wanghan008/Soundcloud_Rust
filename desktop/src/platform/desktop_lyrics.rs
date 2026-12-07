@@ -251,7 +251,7 @@ mod win32 {
         TranslateMessage, CS_HREDRAW, CS_VREDRAW, CW_USEDEFAULT, HWND_TOPMOST, MSG,
         SW_HIDE, SW_SHOWNOACTIVATE, SWP_NOACTIVATE, SWP_SHOWWINDOW, WM_DESTROY, WM_NCHITTEST,
         WM_PAINT, WM_TIMER, WNDCLASSW, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW,
-        WS_EX_TOPMOST, WS_POPUP, HTTRANSPARENT, LWA_ALPHA, SetWindowPos,
+        WS_EX_TOPMOST, WS_POPUP, HTTRANSPARENT, LWA_COLORKEY, SetWindowPos,
     };
 
     const CLASS_NAME: &[u16] = &[77,111,116,108,121,68,101,115,107,116,111,112,76,121,114,105,99,115,0];
@@ -333,10 +333,11 @@ mod win32 {
                     let completed = progress * chars.len() as f32;
                     let mut x = 24;
                     for (index, ch) in chars.iter().enumerate() {
-                        let encoded: Vec<u16> = ch.encode_utf16(&mut [0; 2]).to_vec();
+                        let mut encoded_buf = [0u16; 2];
+                        let encoded: Vec<u16> = ch.encode_utf16(&mut encoded_buf).to_vec();
                         let color = if (index as f32) < completed.floor() {
-                            0x00ffb45f
-                        } else if index as f32 < completed.ceil() && completed.fract() > 0.0 {
+                            0x005fb4ff
+                        } else if (index as f32) < completed.ceil() && completed.fract() > 0.0 {
                             let t = completed.fract();
                             let r = (255.0_f32 * t + 255.0 * (1.0 - t)) as u32;
                             let g = (180.0_f32 * t + 255.0 * (1.0 - t)) as u32;
