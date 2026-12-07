@@ -16,7 +16,7 @@ use crate::ui::icons::{
 };
 use crate::ui::theme::{
     anim_bool, bold, ease_out_cubic, glass, lerp_color, regular, semibold, with_alpha, ERROR_RED,
-    TEXT_MUTED, TEXT_PRIMARY, TEXT_SECONDARY,
+    text_muted, text_primary, text_secondary,
 };
 use crate::ui::widgets::{
     chip_toggle, empty_state, paint_artwork, paint_liquid_glass_card, paint_spinner, pill_button,
@@ -152,7 +152,7 @@ pub fn user_card(
         pos2(text_x, av_rect.bottom() + 10.0),
         profile_display_name(user),
         semibold(13.5),
-        TEXT_PRIMARY,
+        text_primary(),
         text_w,
     );
     let sub = followers_tracks(
@@ -165,7 +165,7 @@ pub fn user_card(
         pos2(text_x, av_rect.bottom() + 29.0),
         &sub,
         regular(11.5),
-        TEXT_SECONDARY,
+        text_secondary(),
         text_w,
     );
 
@@ -245,7 +245,7 @@ pub fn render_profile_view(ui: &mut Ui, props: ProfileViewProps<'_>) -> ProfileV
             LUCIDE_CHEVRON_LEFT,
             br.center(),
             16.0,
-            TEXT_PRIMARY,
+            text_primary(),
         );
         if bresp.clicked() {
             action.back = true;
@@ -254,7 +254,7 @@ pub fn render_profile_view(ui: &mut Ui, props: ProfileViewProps<'_>) -> ProfileV
         ui.label(
             egui::RichText::new(s.artist_profile_header)
                 .font(semibold(13.5))
-                .color(TEXT_SECONDARY),
+                .color(text_secondary()),
         );
 
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -273,7 +273,7 @@ pub fn render_profile_view(ui: &mut Ui, props: ProfileViewProps<'_>) -> ProfileV
                 LUCIDE_REFRESH,
                 rr.center(),
                 15.0,
-                TEXT_PRIMARY,
+                text_primary(),
             );
             if rresp.clicked() && !props.loading {
                 action.refresh = true;
@@ -297,7 +297,7 @@ pub fn render_profile_view(ui: &mut Ui, props: ProfileViewProps<'_>) -> ProfileV
                         LUCIDE_EXTERNAL_LINK,
                         er.center(),
                         14.5,
-                        TEXT_PRIMARY,
+                        text_primary(),
                     );
                     if eresp.clicked() {
                         action.open_external = Some(url.clone());
@@ -334,7 +334,7 @@ pub fn render_profile_view(ui: &mut Ui, props: ProfileViewProps<'_>) -> ProfileV
                 ui.label(
                     egui::RichText::new(s.loading_profile)
                         .font(regular(13.0))
-                        .color(TEXT_SECONDARY),
+                        .color(text_secondary()),
                 );
             });
         }
@@ -389,7 +389,7 @@ pub fn render_profile_view(ui: &mut Ui, props: ProfileViewProps<'_>) -> ProfileV
                         ui.label(
                             egui::RichText::new(s.creator_badge)
                                 .font(semibold(10.5))
-                                .color(TEXT_MUTED),
+                                .color(text_muted()),
                         );
                         if p.verified {
                             ui.add_space(6.0);
@@ -420,7 +420,7 @@ pub fn render_profile_view(ui: &mut Ui, props: ProfileViewProps<'_>) -> ProfileV
                             ui.label(
                                 egui::RichText::new(l)
                                     .font(regular(11.5))
-                                    .color(TEXT_MUTED),
+                                    .color(text_muted()),
                             );
                         }
                     });
@@ -428,7 +428,7 @@ pub fn render_profile_view(ui: &mut Ui, props: ProfileViewProps<'_>) -> ProfileV
                     ui.label(
                         egui::RichText::new(profile_display_name(p))
                             .font(bold(24.0))
-                            .color(TEXT_PRIMARY),
+                            .color(text_primary()),
                     );
                     if !p.full_name.trim().is_empty()
                         && !p.full_name.trim().eq_ignore_ascii_case(p.username.trim())
@@ -436,7 +436,7 @@ pub fn render_profile_view(ui: &mut Ui, props: ProfileViewProps<'_>) -> ProfileV
                         ui.label(
                             egui::RichText::new(format!("@{}", p.username))
                                 .font(regular(12.5))
-                                .color(TEXT_MUTED),
+                                .color(text_muted()),
                         );
                     }
 
@@ -450,7 +450,7 @@ pub fn render_profile_view(ui: &mut Ui, props: ProfileViewProps<'_>) -> ProfileV
                             &format_compact_count(p.likes_count),
                         ))
                         .font(regular(12.5))
-                        .color(TEXT_SECONDARY),
+                        .color(text_secondary()),
                     );
 
                     if let Some(ref bio) = p.description {
@@ -468,7 +468,7 @@ pub fn render_profile_view(ui: &mut Ui, props: ProfileViewProps<'_>) -> ProfileV
                                 egui::Label::new(
                                     egui::RichText::new(format!("{clean}{suffix}"))
                                         .font(regular(12.0))
-                                        .color(TEXT_MUTED),
+                                        .color(text_muted()),
                                 )
                                 .wrap(),
                             );
