@@ -279,6 +279,7 @@ impl MotlyApp {
             t.set_language(config.language);
         }
 
+        let desktop_lyrics = DesktopLyricsOverlay::new();
         let headless = HeadlessController::spawn(
             rt.clone(),
             client.clone(),
@@ -287,6 +288,7 @@ impl MotlyApp {
             event_tx.clone(),
             window_hidden.clone(),
             wake_ui,
+            desktop_lyrics.clone(),
         );
         audio.attach_headless_tx(headless.tx.clone());
         audio.set_next_provider(headless.next_provider()); // [audio]
@@ -408,7 +410,7 @@ impl MotlyApp {
             // [audio]
             np_pane: NowPlayingPane::default(),
             lyrics_state: LyricsViewState::default(),
-            desktop_lyrics: DesktopLyricsOverlay::new(),
+            desktop_lyrics,
         };
 
         // [library] Restore session (paused at saved position), history and offline manifest.
