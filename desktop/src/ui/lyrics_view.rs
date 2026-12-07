@@ -317,7 +317,7 @@ fn render_synced_lines(
                     semibold(15.0)
                 };
                 let base_fg = if is_active {
-                    Color32::WHITE
+                    text_primary()
                 } else if is_past {
                     text_muted()
                 } else {
