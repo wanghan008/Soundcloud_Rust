@@ -206,6 +206,15 @@ impl SoundCloudClient {
                     if status.is_success() {
                         return Ok(parse_optional_json(&text));
                     }
+                    if status == StatusCode::NOT_FOUND
+                        && path.starts_with("/playlists")
+                        && text.contains("404 page not found")
+                    {
+                        return Err(
+                            "一键登录网关版本过旧：缺少播放列表管理接口。请部署本仓库 server/motly-auth-api，并将构建变量 SOUNDCLOUD_RUST_OAUTH_GATEWAY 指向新网关后重新构建客户端。"
+                                .to_string(),
+                        );
+                    }
                     last_err = http_error_detail(status, &text);
                     if matches!(
                         status,
