@@ -33,7 +33,7 @@ jobs:
         uses: actions/setup-go@v5
         with:
           go-version-file: server/motly-auth-api/go.mod
-          cache-dependency-path: server/motly-auth-api/go.sum
+          cache-dependency-path: server/motly-auth-api/go.mod
 
       - name: Run Go tests
         run: go test -race -count=1 ./...
