@@ -21,6 +21,7 @@ struct OverlayState {
     playback_speed: f32,
     updated_at: Option<Instant>,
     click_through: bool,
+    shortcut_held: bool,
     active_color: u32,
 }
 
@@ -280,7 +281,7 @@ mod win32 {
     };
     use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
     use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
-        RegisterHotKey, ReleaseCapture, UnregisterHotKey, MOD_ALT, MOD_CONTROL,
+        GetAsyncKeyState, ReleaseCapture, VK_CONTROL, VK_L, VK_MENU,
     };
     use windows_sys::Win32::UI::WindowsAndMessaging::{
         AppendMenuW, CreatePopupMenu, CreateWindowExW, DefWindowProcW, DestroyMenu,
@@ -327,8 +328,6 @@ mod win32 {
             hwnd_out.store(hwnd as isize, Ordering::Release);
             // Black is the color key: all unused overlay pixels are truly transparent.
             SetLayeredWindowAttributes(hwnd, 0x000000, 255, LWA_COLORKEY);
-            // Ctrl+Alt+L toggles pass-through back off when the overlay ignores the mouse.
-            RegisterHotKey(hwnd, 1, MOD_CONTROL | MOD_ALT, b'L' as u32);
             let sw = windows_sys::Win32::UI::WindowsAndMessaging::GetSystemMetrics(0);
             let sh = windows_sys::Win32::UI::WindowsAndMessaging::GetSystemMetrics(1);
             SetWindowPos(hwnd, HWND_TOPMOST, (sw - 920) / 2, sh - 190, 920, 100, SWP_NOACTIVATE | SWP_SHOWWINDOW);
@@ -343,7 +342,6 @@ mod win32 {
             }
             ShowWindow(hwnd, SW_HIDE);
             windows_sys::Win32::UI::WindowsAndMessaging::DestroyWindow(hwnd);
-            UnregisterHotKey(hwnd, 1);
             hwnd_out.store(0, Ordering::Release);
         }
     }
@@ -485,7 +483,12 @@ mod win32 {
 
     unsafe extern "system" fn wnd_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
         match msg {
-            WM_NCHITTEST => 1, // HTCLIENT: allow right-click to open the context menu.
+            WM_NCHITTEST => {
+                let click_through = STATE.get().map(|state| {
+                    state.lock().unwrap_or_else(|e| e.into_inner()).click_through
+                }).unwrap_or(false);
+                if click_through { -1 } else { 1 } // HTTRANSPARENT / HTCLIENT
+            },
             WM_LBUTTONDOWN => {
                 ReleaseCapture();
                 SendMessageW(hwnd, 0x00A1, HTCAPTION as usize, 0);
@@ -495,15 +498,19 @@ mod win32 {
                 show_overlay_menu(hwnd);
                 0
             }
-            WM_HOTKEY if wparam == 1 => {
+            WM_TIMER => {
+                // Poll globally: mouse input is ignored while click-through is enabled.
+                let combo_down = GetAsyncKeyState(VK_CONTROL) < 0
+                    && GetAsyncKeyState(VK_MENU) < 0
+                    && GetAsyncKeyState(VK_L) < 0;
                 if let Some(state) = STATE.get() {
                     let mut state = state.lock().unwrap_or_else(|e| e.into_inner());
-                    state.click_through = !state.click_through;
-                    apply_click_through(hwnd, state.click_through);
+                    if combo_down && !state.shortcut_held {
+                        state.click_through = !state.click_through;
+                        apply_click_through(hwnd, state.click_through);
+                    }
+                    state.shortcut_held = combo_down;
                 }
-                0
-            }
-            WM_TIMER => {
                 let _ = windows_sys::Win32::Graphics::Gdi::InvalidateRect(hwnd, std::ptr::null(), 1);
                 0
             }
@@ -517,18 +524,15 @@ mod win32 {
                 let lines = STATE.get().and_then(|state| {
                     let state = state.lock().unwrap_or_else(|e| e.into_inner());
                     if state.visible && state.enabled {
-                        Some((state.current_line(), state.next_line(), state.active_color))
+                        Some((state.current_line(), state.active_color))
                     } else {
                         None
                     }
                 });
-                if let Some((current, next, active_color)) = lines {
-                    // Two-line layout: large active lyric and a smaller upcoming lyric.
+                if let Some((current, active_color)) = lines {
+                    // Show only the active lyric, centered in the overlay.
                     if let Some((text, progress)) = current {
-                        draw_lyric_line(hdc, &text, 8, 34, Some(&progress), active_color);
-                    }
-                    if let Some(text) = next {
-                        draw_lyric_line(hdc, &text, 58, 22, None, active_color);
+                        draw_lyric_line(hdc, &text, 32, 36, Some(&progress), active_color);
                     }
                 }
                 EndPaint(hwnd, &ps);
