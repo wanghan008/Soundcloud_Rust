@@ -133,6 +133,7 @@ impl CompactNowPlayingTab {
         match lang {
             Language::English => "Cover",
             Language::Vietnamese => "Ảnh bìa",
+            Language::Chinese => "封面",
         }
     }
 

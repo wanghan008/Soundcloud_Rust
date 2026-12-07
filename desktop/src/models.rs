@@ -153,6 +153,9 @@ impl RepeatMode {
             (Language::Vietnamese, Self::Off) => "Lặp: Tắt",
             (Language::Vietnamese, Self::All) => "Lặp: Tất cả",
             (Language::Vietnamese, Self::One) => "Lặp: Một bài",
+            (Language::Chinese, Self::Off) => "循环：关闭",
+            (Language::Chinese, Self::All) => "循环：全部",
+            (Language::Chinese, Self::One) => "循环：单曲",
         }
     }
 }

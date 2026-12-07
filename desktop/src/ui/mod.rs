@@ -665,6 +665,7 @@ impl MotlyApp {
         match self.config.language {
             Language::Vietnamese => "vi",
             Language::English => "en",
+            Language::Chinese => "zh-CN",
         }
     }
 
