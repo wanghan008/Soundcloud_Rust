@@ -11,8 +11,8 @@ use crate::i18n::{tr, Language};
 use crate::models::{LoginBrowserTab, User};
 use crate::ui::settings_view::SettingsAction;
 use crate::ui::theme::{
-    bold, glass, lerp_color, regular, semibold, with_alpha, ERROR_RED, GREEN_GO, TEXT_MUTED,
-    TEXT_PRIMARY, TEXT_SECONDARY,
+    bold, glass, lerp_color, regular, semibold, with_alpha, ERROR_RED, GREEN_GO, text_muted,
+    text_primary, text_secondary,
 };
 use crate::ui::widgets::{chip_toggle, paint_liquid_glass_card, paint_spinner, pill_button};
 
@@ -50,13 +50,13 @@ pub fn render_account_login_card(
             ui.label(
                 egui::RichText::new(s.account_card_title)
                     .font(semibold(15.0))
-                    .color(TEXT_PRIMARY),
+                    .color(text_primary()),
             );
             ui.add_space(2.0);
             ui.label(
                 egui::RichText::new(s.account_card_sub)
                     .font(regular(12.5))
-                    .color(TEXT_SECONDARY),
+                    .color(text_secondary()),
             );
             ui.add_space(12.0);
 
@@ -103,7 +103,7 @@ fn render_signed_in_profile(
             ui.label(
                 egui::RichText::new(&u.username)
                     .font(semibold(15.5))
-                    .color(TEXT_PRIMARY),
+                    .color(text_primary()),
             );
             let plan = u
                 .subscription_plan
@@ -127,7 +127,7 @@ fn render_signed_in_profile(
             ui.label(
                 egui::RichText::new(format!("{plan}  ·  {mode_tag}"))
                     .font(regular(12.5))
-                    .color(if u.is_go_plus { GREEN_GO } else { TEXT_SECONDARY }),
+                    .color(if u.is_go_plus { GREEN_GO } else { text_secondary() }),
             );
         });
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -212,7 +212,7 @@ fn render_chromium_tab(
         ui.label(
             egui::RichText::new(s.chromium_heading)
                 .font(semibold(13.5))
-                .color(TEXT_PRIMARY),
+                .color(text_primary()),
         );
         let badge_galley = ui
             .painter()
@@ -236,7 +236,7 @@ fn render_chromium_tab(
         egui::Label::new(
             egui::RichText::new(s.chromium_desc)
                 .font(regular(12.5))
-                .color(TEXT_SECONDARY),
+                .color(text_secondary()),
         )
         .wrap(),
     );
@@ -257,12 +257,12 @@ fn render_chromium_tab(
             ui.label(
                 egui::RichText::new(s.waiting_browser_allow)
                     .font(semibold(13.0))
-                    .color(TEXT_PRIMARY),
+                    .color(text_primary()),
             );
             let sg = ui.painter().layout_no_wrap(
                 server_badge.to_string(),
                 semibold(11.0),
-                if is_primary_host { GREEN_GO } else { TEXT_SECONDARY },
+                if is_primary_host { GREEN_GO } else { text_secondary() },
             );
             let ssz = sg.size() + vec2(12.0, 6.0);
             let (srect, _) = ui.allocate_exact_size(ssz, Sense::hover());
@@ -278,7 +278,7 @@ fn render_chromium_tab(
             ui.painter().galley(
                 srect.center() - sg.size() * 0.5,
                 sg,
-                if is_primary_host { GREEN_GO } else { TEXT_SECONDARY },
+                if is_primary_host { GREEN_GO } else { text_secondary() },
             );
         });
         ui.add_space(10.0);
@@ -316,7 +316,7 @@ fn render_chromium_tab(
             egui::Label::new(
                 egui::RichText::new(s.gateway_hint)
                     .font(regular(11.5))
-                    .color(TEXT_MUTED),
+                    .color(text_muted()),
             )
             .wrap(),
         );
@@ -333,7 +333,7 @@ fn render_firefox_tab(
     ui.label(
         egui::RichText::new(s.firefox_heading)
             .font(semibold(13.5))
-            .color(TEXT_PRIMARY),
+            .color(text_primary()),
     );
     ui.add_space(6.0);
     for step in [s.firefox_step1, s.firefox_step2] {
@@ -341,7 +341,7 @@ fn render_firefox_tab(
             egui::Label::new(
                 egui::RichText::new(step)
                     .font(regular(12.5))
-                    .color(TEXT_SECONDARY),
+                    .color(text_secondary()),
             )
             .wrap(),
         );
@@ -372,7 +372,7 @@ fn render_manual_tab(
     ui.label(
         egui::RichText::new(s.manual_heading)
             .font(semibold(13.5))
-            .color(TEXT_PRIMARY),
+            .color(text_primary()),
     );
     ui.add_space(6.0);
     for step in [s.manual_step1, s.manual_step2, s.manual_step3] {
@@ -380,7 +380,7 @@ fn render_manual_tab(
             egui::Label::new(
                 egui::RichText::new(step)
                     .font(regular(12.0))
-                    .color(TEXT_SECONDARY),
+                    .color(text_secondary()),
             )
             .wrap(),
         );
@@ -425,7 +425,7 @@ fn render_manual_tab(
                 .hint_text(
                     egui::RichText::new("2-xxxxxx-xxxxxxxx-xxxxxxxxxxxxxx")
                         .font(regular(13.0))
-                        .color(TEXT_MUTED),
+                        .color(text_muted()),
                 ),
         );
         if tclick.clicked() {
