@@ -242,7 +242,7 @@ mod win32 {
     use windows_sys::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
     use windows_sys::Win32::Graphics::Gdi::{
         BeginPaint, CreateFontW, CreateSolidBrush, DeleteObject, EndPaint, FillRect,
-        GetTextExtentPoint32W, SelectObject, SetBkMode, SetTextColor, TextOutW, TRANSPARENT,
+        GetCharWidth32W, SelectObject, SetBkMode, SetTextColor, TextOutW, TRANSPARENT,
     };
     use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
     use windows_sys::Win32::UI::WindowsAndMessaging::{
@@ -348,9 +348,12 @@ mod win32 {
                         };
                         SetTextColor(hdc, color);
                         TextOutW(hdc, x, 14, encoded.as_ptr(), encoded.len() as i32);
-                        let mut size: windows_sys::Win32::Graphics::Gdi::SIZE = std::mem::zeroed();
-                        if GetTextExtentPoint32W(hdc, encoded.as_ptr(), encoded.len() as i32, &mut size) != 0 {
-                            x += size.cx;
+                        // Query the glyph advance without relying on an unexported SIZE binding.
+                        for unit in &encoded {
+                            let mut width = 0i32;
+                            if GetCharWidth32W(hdc, *unit as u32, *unit as u32, &mut width) != 0 {
+                                x += width.max(0);
+                            }
                         }
                     }
                     SelectObject(hdc, old_font);
