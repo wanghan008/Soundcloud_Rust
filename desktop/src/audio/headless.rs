@@ -557,6 +557,7 @@ fn handle_bg_action(
             audio.seek_async(client.clone(), secs);
             let snap = audio.snapshot();
             media.set_playback(snap.is_playing, secs);
+            desktop_lyrics.sync_headless_playback(secs.max(0.0), snap.is_playing, audio.playback_speed());
         }
         BgAction::SeekRelative(delta) => {
             state
@@ -619,6 +620,7 @@ fn handle_bg_action(
                     .invalidate_radio_fetch();
                 audio.seek_async(client.clone(), 0.0);
                 media.set_playback(snap.is_playing, 0.0);
+                desktop_lyrics.sync_headless_playback(0.0, snap.is_playing, audio.playback_speed());
                 return;
             }
             record_tray_listen_locked(state, has_pending_signals, audio, false);
