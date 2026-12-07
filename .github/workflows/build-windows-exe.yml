@@ -3,6 +3,7 @@ name: Build Windows x64 EXE
 on:
   push:
     branches:
+      - main
       - feat/chinese-ui
     paths:
       - ".github/workflows/build-windows-exe.yml"
@@ -31,7 +32,7 @@ jobs:
       - name: Checkout source
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.inputs.source_ref || github.ref }}
+          ref: ${{ github.event_name == 'push' && github.ref_name == 'main' && 'feat/chinese-ui' || github.event.inputs.source_ref || github.ref }}
 
       - name: Configure MSVC and Windows SDK
         uses: ilammy/msvc-dev-cmd@v1
