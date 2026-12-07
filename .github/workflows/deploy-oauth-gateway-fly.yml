@@ -1,0 +1,31 @@
+name: Deploy OAuth Gateway to Fly.io
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Deploy gateway
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server/motly-auth-api
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Fly CLI
+        uses: superfly/flyctl-actions/setup-flyctl@master
+
+      - name: Validate Fly configuration
+        run: flyctl config validate --config fly.toml
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+
+      - name: Deploy gateway
+        run: flyctl deploy --remote-only --config fly.toml --wait-timeout 10m
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
