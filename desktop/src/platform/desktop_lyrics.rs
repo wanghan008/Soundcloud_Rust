@@ -104,6 +104,8 @@ impl DesktopLyricsOverlay {
             Some(LyricsPayload::Synced(lines)) => lines.clone(),
             _ => Vec::new(),
         };
+        // Desktop lyrics are independent of the main window/tray visibility.
+        state.visible = enabled && !state.lines.is_empty();
         state.position_secs = if position_secs.is_finite() { position_secs.max(0.0) } else { 0.0 };
         state.is_playing = is_playing;
         state.playback_speed = playback_speed;
@@ -120,7 +122,8 @@ impl DesktopLyricsOverlay {
     pub fn set_tray_visible(&self, visible: bool) {
         let mut state = self.state.lock().unwrap_or_else(|e| e.into_inner());
         state.tray_mode = visible;
-        state.visible = visible && state.enabled && !state.lines.is_empty();
+        // Keep the overlay visible even after restoring the main player from the tray.
+        state.visible = state.enabled && !state.lines.is_empty();
         drop(state);
         #[cfg(target_os = "windows")]
         self.refresh_window();
@@ -137,7 +140,7 @@ impl DesktopLyricsOverlay {
             state.is_playing = is_playing;
             state.playback_speed = playback_speed;
             state.updated_at = Some(Instant::now());
-            state.visible = state.tray_mode && state.enabled;
+            state.visible = false; // Lyrics are fetched asynchronously for the new track.
             if !state.enabled {
                 state.visible = false;
                 return;
@@ -162,7 +165,7 @@ impl DesktopLyricsOverlay {
                     LyricsPayload::Synced(lines) => lines,
                     _ => Vec::new(),
                 };
-                state.visible = state.tray_mode && !state.lines.is_empty();
+                state.visible = state.enabled && !state.lines.is_empty();
                 drop(state);
                 #[cfg(target_os = "windows")]
                 {
