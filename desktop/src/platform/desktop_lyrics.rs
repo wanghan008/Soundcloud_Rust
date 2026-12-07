@@ -157,11 +157,11 @@ impl DesktopLyricsOverlay {
                             state.visible && state.enabled
                         };
                         unsafe {
-                            use windows_sys::Win32::UI::WindowsAndMessaging::{InvalidateRect, KillTimer, SetTimer, ShowWindow, SW_HIDE, SW_SHOWNOACTIVATE};
+                            use windows_sys::Win32::UI::WindowsAndMessaging::{KillTimer, SetTimer, ShowWindow, SW_HIDE};
                             ShowWindow(handle as _, if visible { SW_SHOWNOACTIVATE } else { SW_HIDE });
                             if visible {
                                 SetTimer(handle as _, 1, 100, None);
-                                let _ = InvalidateRect(handle as _, std::ptr::null(), 1);
+                                let _ = windows_sys::Win32::Graphics::Gdi::InvalidateRect(handle as _, std::ptr::null(), 1);
                             } else {
                                 KillTimer(handle as _, 1);
                             }
@@ -201,7 +201,7 @@ impl DesktopLyricsOverlay {
         let hwnd = self.hwnd.load(Ordering::Acquire);
         if hwnd == 0 { return; }
         unsafe {
-            use windows_sys::Win32::UI::WindowsAndMessaging::{InvalidateRect, KillTimer, PostMessageW, SetTimer, ShowWindow, SW_HIDE, SW_SHOWNOACTIVATE, WM_CLOSE};
+            use windows_sys::Win32::UI::WindowsAndMessaging::{KillTimer, PostMessageW, SetTimer, ShowWindow, SW_HIDE, WM_CLOSE};
             let visible = {
                 let state = self.state.lock().unwrap_or_else(|e| e.into_inner());
                 state.visible && state.enabled && !state.lines.is_empty()
@@ -209,7 +209,7 @@ impl DesktopLyricsOverlay {
             ShowWindow(hwnd as _, if visible { SW_SHOWNOACTIVATE } else { SW_HIDE });
             if visible {
                 SetTimer(hwnd as _, 1, 100, None);
-                let _ = InvalidateRect(hwnd as _, std::ptr::null(), 1);
+                let _ = windows_sys::Win32::Graphics::Gdi::InvalidateRect(hwnd as _, std::ptr::null(), 1);
             } else {
                 KillTimer(hwnd as _, 1);
             }
@@ -297,7 +297,7 @@ mod win32 {
         match msg {
             WM_NCHITTEST => HTTRANSPARENT as LRESULT,
             WM_TIMER => {
-                let _ = windows_sys::Win32::UI::WindowsAndMessaging::InvalidateRect(hwnd, std::ptr::null(), 1);
+                let _ = windows_sys::Win32::Graphics::Gdi::InvalidateRect(hwnd, std::ptr::null(), 1);
                 0
             }
             WM_PAINT => {
@@ -306,7 +306,7 @@ mod win32 {
                 let brush = CreateSolidBrush(0x001b1512);
                 FillRect(hdc, &ps.rcPaint, brush);
                 DeleteObject(brush);
-                SetBkMode(hdc, TRANSPARENT);
+                SetBkMode(hdc, TRANSPARENT as i32);
                 SetTextColor(hdc, 0x00ffffff);
                 let text = STATE.get().and_then(|state| {
                     let state = state.lock().unwrap_or_else(|e| e.into_inner());
