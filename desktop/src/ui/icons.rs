@@ -583,7 +583,7 @@ pub fn paint_music_placeholder(
     rect: Rect,
     cr: egui::CornerRadius,
 ) {
-    painter.rect_filled(rect, cr, Color32::from_rgb(26, 26, 34));
+    painter.rect_filled(rect, cr, crate::ui::theme::glass_modal());
     painter.rect_stroke(
         rect,
         cr,
