@@ -37,6 +37,53 @@ use winit::event::{DeviceEvent, DeviceId, StartCause, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop, EventLoopProxy};
 use winit::window::{Icon, Window, WindowAttributes, WindowId};
 
+
+// Windows egui does not automatically inherit the OS CJK fallback chain. Load installed
+// Chinese fonts explicitly so Simplified Chinese UI strings do not render as missing-glyph
+// boxes. Keep the bundled Latin fonts first and append CJK fonts as per-glyph fallbacks.
+#[cfg(target_os = "windows")]
+fn install_windows_cjk_fonts(ctx: &egui::Context) {
+    let candidates = [
+        // Simplified Chinese fonts (preferred).
+        r"C:\Windows\Fonts\msyh.ttc",
+        r"C:\Windows\Fonts\simhei.ttf",
+        r"C:\Windows\Fonts\simsun.ttc",
+        r"C:\Windows\Fonts\Deng.ttf",
+        // Japanese system fonts are useful fallbacks for shared Han characters.
+        r"C:\Windows\Fonts\YuGothR.ttc",
+        r"C:\Windows\Fonts\meiryo.ttc",
+    ];
+
+    let mut fonts = egui::FontDefinitions::default();
+    let mut loaded = 0usize;
+
+    for (index, path) in candidates.iter().enumerate() {
+        let Ok(bytes) = std::fs::read(path) else {
+            continue;
+        };
+
+        let mut font_data = egui::FontData::from_owned(bytes);
+        // TTC files are collections; index 0 is the regular face in the listed Windows fonts.
+        font_data.index = 0;
+        let name = format!("motly_system_cjk_{index}");
+        fonts
+            .font_data
+            .insert(name.clone(), std::sync::Arc::new(font_data));
+
+        for family in [egui::FontFamily::Proportional, egui::FontFamily::Monospace] {
+            fonts.families.entry(family).or_default().push(name.clone());
+        }
+        loaded += 1;
+    }
+
+    if loaded > 0 {
+        ctx.set_fonts(fonts);
+    }
+}
+
+#[cfg(not(target_os = "windows"))]
+fn install_windows_cjk_fonts(_ctx: &egui::Context) {}
+
 pub const MIN_WINDOW_WIDTH: f32 = 640.0;
 pub const MIN_WINDOW_HEIGHT: f32 = 440.0;
 
@@ -802,6 +849,7 @@ impl ApplicationHandler<RunnerEvent> for MotlyRunner {
         };
 
         let egui_ctx = egui::Context::default();
+        install_windows_cjk_fonts(&egui_ctx);
         let max_tex = painter.max_texture_side();
         let egui_winit = egui_winit::State::new(
             egui_ctx.clone(),
