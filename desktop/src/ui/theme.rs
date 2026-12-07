@@ -92,7 +92,8 @@ pub fn theme_background(theme: ThemeStyle) -> Color32 {
 }
 
 pub fn glass(alpha: f32) -> Color32 {
-    Color32::from_white_alpha((alpha.clamp(0.0, 1.0) * 255.0).round() as u8)
+    let a = (alpha.clamp(0.0, 1.0) * 255.0).round() as u8;
+    if theme_is_light() { Color32::from_black_alpha(a) } else { Color32::from_white_alpha(a) }
 }
 
 pub fn shade(alpha: f32) -> Color32 {
@@ -183,6 +184,8 @@ pub fn bold(size: f32) -> FontId {
 }
 
 pub fn apply_theme(ctx: &egui::Context, theme: ThemeStyle) {
+    let theme_id = match theme { ThemeStyle::OledDark => 0, ThemeStyle::PureWhite => 1, ThemeStyle::WarmLight => 2, ThemeStyle::DeepBlue => 3, ThemeStyle::Purple => 4, ThemeStyle::Forest => 5 };
+    ACTIVE_THEME.store(theme_id, Ordering::Relaxed);
     load_system_fonts(ctx);
 
     let mut style = (*ctx.style()).clone();
