@@ -142,58 +142,62 @@ pub fn apply_theme(ctx: &egui::Context, theme: ThemeStyle) {
     load_system_fonts(ctx);
 
     let mut style = (*ctx.style()).clone();
-    let mut visuals = Visuals::dark();
-
-    visuals.dark_mode = true;
-    visuals.override_text_color = Some(TEXT_PRIMARY);
-    visuals.weak_text_color = Some(TEXT_SECONDARY);
-
-    visuals.panel_fill = Color32::TRANSPARENT;
-    visuals.window_fill = GLASS_MODAL;
-    visuals.faint_bg_color = glass(0.04);
-    visuals.extreme_bg_color = GLASS_INPUT;
-    visuals.text_edit_bg_color = Some(Color32::TRANSPARENT);
-    visuals.code_bg_color = glass(0.08);
-
+    let light = matches!(theme, ThemeStyle::PureWhite | ThemeStyle::WarmLight);
+    let (bg, surface, input, primary, secondary, accent) = match theme {
+        ThemeStyle::OledDark => (Color32::from_rgb(7, 8, 12), Color32::from_rgb(14, 16, 24), Color32::from_rgb(35, 38, 46), Color32::from_rgb(248, 250, 252), Color32::from_rgb(163, 174, 191), ACCENT),
+        ThemeStyle::PureWhite => (Color32::from_rgb(248, 249, 251), Color32::WHITE, Color32::from_rgb(235, 238, 243), Color32::from_rgb(30, 35, 45), Color32::from_rgb(83, 92, 106), Color32::from_rgb(245, 95, 45)),
+        ThemeStyle::WarmLight => (Color32::from_rgb(244, 239, 228), Color32::from_rgb(250, 247, 239), Color32::from_rgb(235, 228, 214), Color32::from_rgb(64, 55, 43), Color32::from_rgb(105, 94, 77), Color32::from_rgb(184, 112, 58)),
+        ThemeStyle::DeepBlue => (Color32::from_rgb(13, 25, 43), Color32::from_rgb(23, 40, 62), Color32::from_rgb(33, 54, 79), Color32::from_rgb(235, 243, 255), Color32::from_rgb(166, 190, 220), Color32::from_rgb(77, 163, 255)),
+        ThemeStyle::Purple => (Color32::from_rgb(30, 21, 43), Color32::from_rgb(45, 32, 61), Color32::from_rgb(60, 44, 78), Color32::from_rgb(246, 237, 255), Color32::from_rgb(196, 177, 218), Color32::from_rgb(183, 125, 255)),
+        ThemeStyle::Forest => (Color32::from_rgb(17, 31, 24), Color32::from_rgb(28, 47, 36), Color32::from_rgb(40, 62, 48), Color32::from_rgb(231, 246, 235), Color32::from_rgb(169, 199, 177), Color32::from_rgb(86, 190, 125)),
+    };
+    let mut visuals = if light { Visuals::light() } else { Visuals::dark() };
+    visuals.dark_mode = !light;
+    visuals.override_text_color = Some(primary);
+    visuals.weak_text_color = Some(secondary);
+    visuals.panel_fill = bg;
+    visuals.window_fill = surface;
+    visuals.faint_bg_color = input;
+    visuals.extreme_bg_color = surface;
+    visuals.text_edit_bg_color = Some(input);
+    visuals.code_bg_color = input;
     visuals.window_corner_radius = RADIUS_PANEL;
     visuals.menu_corner_radius = RADIUS_CARD;
-    visuals.window_stroke = Stroke::new(1.0_f32, if light { Color32::from_black_alpha(24) } else { glass(0.08) });
+    visuals.window_stroke = Stroke::new(1.0, if light { Color32::from_black_alpha(24) } else { with_alpha(Color32::WHITE, 0.08) });
     visuals.interact_cursor = Some(CursorIcon::PointingHand);
-
-    visuals.selection.bg_fill = with_alpha(ACCENT, 0.28);
-    visuals.selection.stroke = Stroke::new(1.0_f32, ACCENT);
-    visuals.hyperlink_color = ACCENT;
-    visuals.warn_fg_color = ACCENT;
+    visuals.selection.bg_fill = with_alpha(accent, 0.28);
+    visuals.selection.stroke = Stroke::new(1.0, accent);
+    visuals.hyperlink_color = accent;
+    visuals.warn_fg_color = accent;
     visuals.error_fg_color = ERROR_RED;
 
-    visuals.widgets.noninteractive.bg_fill = if light { input } else { with_alpha(Color32::WHITE, 0.045) };
-    visuals.widgets.noninteractive.weak_bg_fill = if light { input } else { with_alpha(Color32::WHITE, 0.035) };
-    visuals.widgets.noninteractive.bg_stroke = Stroke::new(1.0_f32, if light { Color32::from_black_alpha(18) } else { with_alpha(Color32::WHITE, 0.06) });
-    visuals.widgets.noninteractive.fg_stroke = Stroke::new(1.0_f32, primary);
+    let subtle = if light { Color32::from_black_alpha(12) } else { with_alpha(Color32::WHITE, 0.055) };
+    let subtle_hover = if light { Color32::from_black_alpha(22) } else { with_alpha(Color32::WHITE, 0.10) };
+    let outline = if light { Color32::from_black_alpha(24) } else { with_alpha(Color32::WHITE, 0.07) };
+    visuals.widgets.noninteractive.bg_fill = subtle;
+    visuals.widgets.noninteractive.weak_bg_fill = subtle;
+    visuals.widgets.noninteractive.bg_stroke = Stroke::new(1.0, outline);
+    visuals.widgets.noninteractive.fg_stroke = Stroke::new(1.0, primary);
     visuals.widgets.noninteractive.corner_radius = RADIUS_ROW;
-
-    visuals.widgets.inactive.bg_fill = if light { input } else { with_alpha(Color32::WHITE, 0.055) };
-    visuals.widgets.inactive.weak_bg_fill = if light { input } else { with_alpha(Color32::WHITE, 0.045) };
+    visuals.widgets.inactive.bg_fill = subtle;
+    visuals.widgets.inactive.weak_bg_fill = subtle;
     visuals.widgets.inactive.bg_stroke = Stroke::NONE;
-    visuals.widgets.inactive.fg_stroke = Stroke::new(1.0_f32, primary);
+    visuals.widgets.inactive.fg_stroke = Stroke::new(1.0, primary);
     visuals.widgets.inactive.corner_radius = RADIUS_ROW;
-
-    visuals.widgets.hovered.bg_fill = if light { Color32::from_rgb(225,232,242) } else { with_alpha(Color32::WHITE, 0.095) };
-    visuals.widgets.hovered.weak_bg_fill = if light { Color32::from_rgb(225,232,242) } else { with_alpha(Color32::WHITE, 0.085) };
-    visuals.widgets.hovered.bg_stroke = Stroke::new(1.0_f32, if light { Color32::from_black_alpha(32) } else { with_alpha(Color32::WHITE, 0.10) });
-    visuals.widgets.hovered.fg_stroke = Stroke::new(1.0_f32, Color32::WHITE);
+    visuals.widgets.hovered.bg_fill = subtle_hover;
+    visuals.widgets.hovered.weak_bg_fill = subtle_hover;
+    visuals.widgets.hovered.bg_stroke = Stroke::new(1.0, outline);
+    visuals.widgets.hovered.fg_stroke = Stroke::new(1.0, primary);
     visuals.widgets.hovered.corner_radius = RADIUS_ROW;
     visuals.widgets.hovered.expansion = 0.0;
-
     visuals.widgets.active.bg_fill = accent;
     visuals.widgets.active.weak_bg_fill = accent;
     visuals.widgets.active.bg_stroke = Stroke::NONE;
-    visuals.widgets.active.fg_stroke = Stroke::new(1.0_f32, Color32::WHITE);
+    visuals.widgets.active.fg_stroke = Stroke::new(1.0, Color32::WHITE);
     visuals.widgets.active.corner_radius = RADIUS_ROW;
     visuals.widgets.active.expansion = 0.0;
-
-    visuals.widgets.open.bg_fill = if light { input } else { with_alpha(Color32::WHITE, 0.095) };
-    visuals.widgets.open.weak_bg_fill = if light { input } else { with_alpha(Color32::WHITE, 0.095) };
+    visuals.widgets.open.bg_fill = subtle_hover;
+    visuals.widgets.open.weak_bg_fill = subtle_hover;
     visuals.widgets.open.corner_radius = RADIUS_ROW;
 
     style.visuals = visuals;
@@ -203,7 +207,6 @@ pub fn apply_theme(ctx: &egui::Context, theme: ThemeStyle) {
     style.spacing.scroll.bar_width = 5.0;
     style.spacing.scroll.floating = true;
     style.spacing.scroll.floating_allocated_width = 0.0;
-
     ctx.set_style(style);
 }
 
