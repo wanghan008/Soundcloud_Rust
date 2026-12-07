@@ -157,7 +157,7 @@ impl DesktopLyricsOverlay {
                             state.visible && state.enabled
                         };
                         unsafe {
-                            use windows_sys::Win32::UI::WindowsAndMessaging::{KillTimer, SetTimer, ShowWindow, SW_HIDE};
+                            use windows_sys::Win32::UI::WindowsAndMessaging::{KillTimer, SetTimer, ShowWindow, SW_HIDE, SW_SHOWNOACTIVATE};
                             ShowWindow(handle as _, if visible { SW_SHOWNOACTIVATE } else { SW_HIDE });
                             if visible {
                                 SetTimer(handle as _, 1, 100, None);
@@ -201,7 +201,7 @@ impl DesktopLyricsOverlay {
         let hwnd = self.hwnd.load(Ordering::Acquire);
         if hwnd == 0 { return; }
         unsafe {
-            use windows_sys::Win32::UI::WindowsAndMessaging::{KillTimer, PostMessageW, SetTimer, ShowWindow, SW_HIDE, WM_CLOSE};
+            use windows_sys::Win32::UI::WindowsAndMessaging::{KillTimer, PostMessageW, SetTimer, ShowWindow, SW_HIDE, SW_SHOWNOACTIVATE, WM_CLOSE};
             let visible = {
                 let state = self.state.lock().unwrap_or_else(|e| e.into_inner());
                 state.visible && state.enabled && !state.lines.is_empty()
