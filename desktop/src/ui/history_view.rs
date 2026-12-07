@@ -26,7 +26,7 @@ use crate::library::{
 };
 use crate::models::{AppEvent, NavTab, Playlist, SettingsTab, ToastKind, Track};
 use crate::ui::playlist_picker::{render_library_dialog, DialogOutcome};
-use crate::ui::theme::{bold, regular, TEXT_MUTED, TEXT_PRIMARY, TEXT_SECONDARY};
+use crate::ui::theme::{bold, regular, text_muted, text_primary, text_secondary};
 use crate::ui::widgets::{
     chip_toggle, empty_state, paint_spinner, pill_button, track_row, virtual_rows_begin,
     virtual_rows_end,
@@ -68,7 +68,7 @@ pub fn render_history_tab(
             ui.label(
                 egui::RichText::new(downloading_status(lang, dl_waiting))
                     .font(regular(12.0))
-                    .color(TEXT_SECONDARY),
+                    .color(text_secondary()),
             );
         }
     });
@@ -125,13 +125,13 @@ fn render_recent_subtab(
         ui.label(
             egui::RichText::new(ls.history_recent)
                 .font(bold(22.0))
-                .color(TEXT_PRIMARY),
+                .color(text_primary()),
         );
         ui.add_space(8.0);
         ui.label(
             egui::RichText::new(tracks_count(lang, entries.len()))
                 .font(regular(13.0))
-                .color(TEXT_MUTED),
+                .color(text_muted()),
         );
         if !entries.is_empty() {
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -229,13 +229,13 @@ fn render_offline_subtab(
         ui.label(
             egui::RichText::new(ls.history_offline)
                 .font(bold(22.0))
-                .color(TEXT_PRIMARY),
+                .color(text_primary()),
         );
         ui.add_space(8.0);
         ui.label(
             egui::RichText::new(offline_stats_label(lang, entries.len(), total_bytes))
                 .font(regular(13.0))
-                .color(TEXT_MUTED),
+                .color(text_muted()),
         );
         if !entries.is_empty() {
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -257,7 +257,7 @@ fn render_offline_subtab(
     ui.label(
         egui::RichText::new(ls.offline_storage_sub)
             .font(regular(12.0))
-            .color(TEXT_SECONDARY),
+            .color(text_secondary()),
     );
     ui.add_space(8.0);
 
