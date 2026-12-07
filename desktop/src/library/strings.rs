@@ -392,16 +392,21 @@ mod tests {
     use super::*;
 
     #[test]
-    fn english_and_vietnamese_tables_differ_and_helpers_format() {
+    fn english_vietnamese_and_chinese_tables_differ_and_helpers_format() {
         let en = lib_tr(Language::English);
         let vi = lib_tr(Language::Vietnamese);
+        let zh = lib_tr(Language::Chinese);
         assert_ne!(en.nav_history, vi.nav_history);
         assert_ne!(en.play_next, vi.play_next);
         assert_ne!(en.move_up, vi.move_up);
         assert_ne!(en.move_down, vi.move_down);
         assert_ne!(en.download_offline, vi.download_offline);
+        assert_ne!(en.nav_history, zh.nav_history);
+        assert_ne!(en.download_offline, zh.download_offline);
         assert_eq!(offline_stats_label(Language::English, 2, 3 * 1024 * 1024), "2 tracks · 3.0 MB");
+        assert_eq!(offline_stats_label(Language::Chinese, 2, 3 * 1024 * 1024), "2 首歌曲 · 3.0 MB");
         assert!(pin_done_toast(Language::Vietnamese, 3, 1).contains("1 lỗi"));
+        assert!(pin_done_toast(Language::Chinese, 3, 1).contains("1 首失败"));
         assert!(playlist_op_failed_toast(Language::English, "HTTP 404", true).contains("oauth_token"));
         assert!(!playlist_op_failed_toast(Language::English, "HTTP 404", false).contains("oauth_token"));
     }
