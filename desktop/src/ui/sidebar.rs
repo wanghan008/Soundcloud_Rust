@@ -15,7 +15,7 @@ use crate::ui::icons::{
 };
 use crate::ui::theme::{
     anim_bool, bold, ease_in_out, ease_out_cubic, glass, lerp_color, regular, semibold, with_alpha,
-    TEXT_MUTED, TEXT_PRIMARY, TEXT_SECONDARY,
+    text_muted, text_primary, text_secondary,
 };
 use crate::ui::widgets::{paint_artwork, paint_liquid_glass_panel, text_elided};
 
@@ -203,7 +203,7 @@ pub fn render_sidebar(ctx: &egui::Context, props: SidebarProps<'_>) -> SidebarAc
                 LUCIDE_MENU,
                 menu_center,
                 18.0,
-                with_alpha(lerp_color(TEXT_SECONDARY, TEXT_PRIMARY, mh), panel_alpha),
+                with_alpha(lerp_color(text_secondary(), text_primary(), mh), panel_alpha),
             );
             if !auto_rail && menu_resp.clicked() {
                 *props.collapsed = !*props.collapsed;
@@ -223,7 +223,7 @@ pub fn render_sidebar(ctx: &egui::Context, props: SidebarProps<'_>) -> SidebarAc
                     Align2::LEFT_CENTER,
                     "MotlySCL",
                     bold(16.5),
-                    with_alpha(TEXT_PRIMARY, label_alpha),
+                    with_alpha(text_primary(), label_alpha),
                 );
             }
 
@@ -389,7 +389,7 @@ pub fn render_sidebar(ctx: &egui::Context, props: SidebarProps<'_>) -> SidebarAc
                             ui.label(
                                 egui::RichText::new(s.sidebar_playlists_header)
                                     .font(semibold(10.5))
-                                    .color(with_alpha(TEXT_MUTED, label_alpha)),
+                                    .color(with_alpha(text_muted(), label_alpha)),
                             );
                         });
                         ui.add_space(4.0);
@@ -470,7 +470,7 @@ pub fn render_sidebar(ctx: &egui::Context, props: SidebarProps<'_>) -> SidebarAc
                                         &pl.title,
                                         semibold(12.5),
                                         with_alpha(
-                                            if selected { props.accent } else { TEXT_PRIMARY },
+                                            if selected { props.accent } else { text_primary() },
                                             label_alpha,
                                         ),
                                         tw,
@@ -480,7 +480,7 @@ pub fn render_sidebar(ctx: &egui::Context, props: SidebarProps<'_>) -> SidebarAc
                                         pos2(tx, rect.center().y + 2.0),
                                         &tracks_count(props.lang, pl.track_count),
                                         regular(11.0),
-                                        with_alpha(TEXT_MUTED, label_alpha),
+                                        with_alpha(text_muted(), label_alpha),
                                         tw,
                                     );
                                 }
@@ -576,7 +576,7 @@ fn render_nav_row(
 
     let icon_center = pos2(rect.left() + 24.0, rect.center().y);
     let icon_col = with_alpha(
-        lerp_color(lerp_color(TEXT_SECONDARY, TEXT_PRIMARY, h), accent, s),
+        lerp_color(lerp_color(text_secondary(), text_primary(), h), accent, s),
         panel_alpha,
     );
 
@@ -628,7 +628,7 @@ fn render_nav_row(
 
     if label_alpha > 0.02 {
         let fg = lerp_color(
-            lerp_color(TEXT_SECONDARY, TEXT_PRIMARY, h),
+            lerp_color(text_secondary(), text_primary(), h),
             Color32::WHITE,
             s,
         );
@@ -646,7 +646,7 @@ fn render_nav_row(
                 Align2::RIGHT_CENTER,
                 count.to_string(),
                 regular(11.5),
-                with_alpha(TEXT_MUTED, label_alpha),
+                with_alpha(text_muted(), label_alpha),
             );
         }
     }
