@@ -1586,6 +1586,39 @@ fn render_account_tab(
         },
     );
 
+    // [desktop-lyrics] Floating single-line lyrics overlay, opt-in.
+    let (lyrics_title, lyrics_sub) = match lang {
+        Language::Chinese => ("桌面歌词", "最小化到系统托盘时显示单行歌词，并自动匹配当前歌曲"),
+        Language::Vietnamese => ("Lời bài hát trên màn hình", "Hiển thị một dòng lời khi thu nhỏ vào khay hệ thống và tự tìm lời cho bài đang phát"),
+        Language::English => ("Desktop Lyrics", "Show one line of lyrics while minimized to the system tray and automatically match the current track"),
+    };
+    section_card(ui, lyrics_title, lyrics_sub, |ui| {
+        ui.horizontal(|ui| {
+            ui.vertical(|ui| {
+                ui.label(
+                    egui::RichText::new(lyrics_title)
+                        .font(semibold(13.5))
+                        .color(TEXT_PRIMARY),
+                );
+                ui.label(
+                    egui::RichText::new(lyrics_sub)
+                        .font(regular(12.0))
+                        .color(TEXT_SECONDARY),
+                );
+            });
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                if toggle_switch(
+                    ui,
+                    "desktop_lyrics_enabled",
+                    &mut config.desktop_lyrics_enabled,
+                    accent,
+                ) {
+                    action.config_changed = true;
+                }
+            });
+        });
+    });
+
     // [discover] Autoplay Radio (persisted as `config.autoplay_radio`, default ON).
     let d = crate::i18n::dtr(lang);
     section_card(ui, d.autoplay_card_title, d.autoplay_card_sub, |ui| {
