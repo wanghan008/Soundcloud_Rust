@@ -36,6 +36,17 @@ pub const RADIUS_PANEL: CornerRadius = CornerRadius::same(18);
 pub const RADIUS_CARD: CornerRadius = CornerRadius::same(14);
 pub const RADIUS_ROW: CornerRadius = CornerRadius::same(10);
 
+pub fn theme_background(theme: ThemeStyle) -> Color32 {
+    match theme {
+        ThemeStyle::OledDark => Color32::from_rgb(7, 8, 12),
+        ThemeStyle::PureWhite => Color32::from_rgb(248, 249, 251),
+        ThemeStyle::WarmLight => Color32::from_rgb(244, 239, 228),
+        ThemeStyle::DeepBlue => Color32::from_rgb(13, 25, 43),
+        ThemeStyle::Purple => Color32::from_rgb(30, 21, 43),
+        ThemeStyle::Forest => Color32::from_rgb(17, 31, 24),
+    }
+}
+
 pub fn glass(alpha: f32) -> Color32 {
     Color32::from_white_alpha((alpha.clamp(0.0, 1.0) * 255.0).round() as u8)
 }
