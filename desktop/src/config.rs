@@ -11,6 +11,45 @@ use crate::i18n::Language;
 const DEFAULT_VOLUME: f32 = 0.75;
 const DEFAULT_CACHE_LIMIT_MB: u64 = 250;
 
+
+/// Complete application color theme (separate from the album-art backdrop effect).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum ThemeStyle {
+    #[default]
+    OledDark,
+    PureWhite,
+    WarmLight,
+    DeepBlue,
+    Purple,
+    Forest,
+}
+impl ThemeStyle {
+    pub const ALL: [Self; 6] = [Self::OledDark, Self::PureWhite, Self::WarmLight, Self::DeepBlue, Self::Purple, Self::Forest];
+    pub fn label(self, lang: Language) -> &'static str {
+        match (lang, self) {
+            (Language::Chinese, Self::OledDark) => "OLED 黑色",
+            (Language::Chinese, Self::PureWhite) => "纯白",
+            (Language::Chinese, Self::WarmLight) => "暖色护眼",
+            (Language::Chinese, Self::DeepBlue) => "深蓝",
+            (Language::Chinese, Self::Purple) => "紫色",
+            (Language::Chinese, Self::Forest) => "森林绿",
+            (Language::English, Self::OledDark) => "OLED Dark",
+            (Language::English, Self::PureWhite) => "Pure White",
+            (Language::English, Self::WarmLight) => "Warm Light",
+            (Language::English, Self::DeepBlue) => "Deep Blue",
+            (Language::English, Self::Purple) => "Purple",
+            (Language::English, Self::Forest) => "Forest",
+            (Language::Vietnamese, Self::OledDark) => "Đen OLED",
+            (Language::Vietnamese, Self::PureWhite) => "Trắng tinh",
+            (Language::Vietnamese, Self::WarmLight) => "Ánh sáng ấm",
+            (Language::Vietnamese, Self::DeepBlue) => "Xanh đậm",
+            (Language::Vietnamese, Self::Purple) => "Tím",
+            (Language::Vietnamese, Self::Forest) => "Xanh rừng",
+        }
+    }
+}
+
 /// Window backdrop rendering mode.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "snake_case")]
@@ -149,7 +188,7 @@ pub struct AppConfig {
     // Appearance & Language
     #[serde(default)]
     pub language: Language,
-    pub backdrop_style: BackdropStyle,
+    pub backdrop_style: BackdropStyle,\n    #[serde(default)]\n    pub theme_style: ThemeStyle,
     #[serde(default = "default_one")]
     pub bg_brightness: f32,
     pub accent_mode: AccentMode,
@@ -214,7 +253,7 @@ impl Default for AppConfig {
             eq_gains: [0.0; 10],
             eq_no_clip: true,
             language: Language::default(),
-            backdrop_style: BackdropStyle::Kawarp,
+            backdrop_style: BackdropStyle::Kawarp,\n            theme_style: ThemeStyle::OledDark,
             bg_brightness: 1.0,
             accent_mode: AccentMode::Dynamic,
             compact_rows: false,
