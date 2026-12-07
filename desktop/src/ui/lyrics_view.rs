@@ -9,7 +9,7 @@
 use std::sync::Arc;
 
 use egui::{
-    vec2, Color32, CursorIcon, Id, Margin, Rect, ScrollArea, Sense, Ui, Vec2,
+    text::{LayoutJob, TextFormat}, vec2, Color32, CursorIcon, Id, Margin, Rect, ScrollArea, Sense, Ui, Vec2,
 };
 
 use crate::api::lyrics::{active_lyric_index, LyricLine, LyricsPayload};
@@ -215,7 +215,7 @@ fn render_plain_lines(ui: &mut Ui, track_id: u64, lines: &[String]) {
                 let resp = ui.add(
                     egui::Label::new(
                         egui::RichText::new(line)
-                            .font(regular(15.0))
+                            .font(regular(18.0))
                             .color(text_primary()),
                     )
                     .wrap(),
@@ -246,6 +246,23 @@ fn render_plain_lines(ui: &mut Ui, track_id: u64, lines: &[String]) {
             }
             ui.add_space(24.0);
         });
+}
+
+
+/// Estimates karaoke progress for ordinary line-timestamp LRC files.
+/// Each line fills over the interval until the next timestamp; the final line
+/// uses a conservative four-second duration when no following timestamp exists.
+fn lyric_line_progress(lines: &[LyricLine], index: usize, position_secs: f64) -> f32 {
+    let Some(line) = lines.get(index) else { return 0.0; };
+    if !position_secs.is_finite() || position_secs <= line.time_secs {
+        return 0.0;
+    }
+    let next_time = lines.get(index + 1)
+        .map(|next| next.time_secs)
+        .filter(|next| *next > line.time_secs)
+        .unwrap_or(line.time_secs + 4.0);
+    ((position_secs - line.time_secs) / (next_time - line.time_secs))
+        .clamp(0.0, 1.0) as f32
 }
 
 fn render_synced_lines(
@@ -295,7 +312,7 @@ fn render_synced_lines(
                     .and_then(|h| h.get(idx))
                     .copied()
                     .unwrap_or(0.0);
-                let est_h = if known_h > 0.0 { known_h } else { 36.0 };
+                let est_h = if known_h > 0.0 { known_h } else { 58.0 };
                 let est_rect = Rect::from_min_size(ui.cursor().min, vec2(row_w, est_h));
 
                 if !is_active
@@ -311,36 +328,53 @@ fn render_synced_lines(
                 let is_past = active_idx.is_some_and(|a| idx < a);
                 let row_id = Id::new(("motly_lyric_line", track_id, idx));
 
-                let font = if is_active {
-                    bold(17.5)
-                } else {
-                    semibold(15.0)
-                };
-                let base_fg = if is_active {
-                    text_primary()
-                } else if is_past {
-                    text_muted()
+                let font = if is_active { bold(26.0) } else { semibold(19.0) };
+                let base_fg = if is_past {
+                    accent.gamma_multiply(0.72)
                 } else {
                     text_secondary()
                 };
+                let mut job = LayoutJob::default();
+                if is_active {
+                    let progress = lyric_line_progress(lines, idx, position_secs);
+                    let chars: Vec<char> = line.text.chars().collect();
+                    let completed = progress * chars.len() as f32;
+                    for (char_idx, ch) in chars.iter().enumerate() {
+                        let color = if (char_idx as f32) < completed.floor() {
+                            accent
+                        } else if char_idx as f32 < completed.ceil() && completed.fract() > 0.0 {
+                            crate::ui::theme::lerp_color(text_primary(), accent, completed.fract())
+                        } else {
+                            text_primary()
+                        };
+                        job.append(
+                            &ch.to_string(),
+                            0.0,
+                            TextFormat { font_id: font.clone(), color, ..Default::default() },
+                        );
+                    }
+                    // Keep the karaoke fill moving smoothly between audio position updates.
+                    ui.ctx().request_repaint_after(std::time::Duration::from_millis(50));
+                } else {
+                    job.append(
+                        &line.text,
+                        0.0,
+                        TextFormat { font_id: font, color: base_fg, ..Default::default() },
+                    );
+                }
 
+                // Frame::NONE is intentional: lyric rows must not draw a card, fill, or border.
                 let frame_resp = egui::Frame::NONE
                     .inner_margin(Margin {
                         left: 14,
                         right: 12,
-                        top: 8,
-                        bottom: 8,
+                        top: 11,
+                        bottom: 11,
                     })
                     .show(ui, |ui| {
                         ui.set_min_width(row_w - 26.0);
                         ui.set_max_width(row_w - 26.0);
-                        ui.add(
-                            egui::Label::new(
-                                egui::RichText::new(&line.text).font(font).color(base_fg),
-                            )
-                            .selectable(false)
-                            .wrap(),
-                        )
+                        ui.add(egui::Label::new(job).selectable(false).wrap())
                     });
 
                 let rect = frame_resp.response.rect;
