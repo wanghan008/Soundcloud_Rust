@@ -47,8 +47,8 @@ use crate::audio::{
 };
 use crate::config::{extract_smart_token, normalize_oauth_token, AppConfig, BackdropStyle};
 use crate::i18n::{
-    added_to_queue_toast, audio_output_toast, cleared_cache_toast, playback_failed_toast,
-    signed_in_oauth_toast, signed_in_toast, tr, Language,
+    added_to_queue_toast, audio_output_toast, cleared_cache_toast, localize_api_error,
+    playback_failed_toast, signed_in_oauth_toast, signed_in_toast, tr, Language,
 };
 use crate::models::{
     AppEvent, LoginBrowserTab, NavTab, NowPlayingPane, Playlist, ProfileTab, RepeatMode,
@@ -1327,6 +1327,7 @@ impl MotlyApp {
                     self.auth_busy = false;
                     self.oauth_waiting_url = None;
                     self.oauth_waiting_host = None;
+                    let err = localize_api_error(self.config.language, &err);
                     self.auth_error = Some(err.clone());
                     self.show_toast(ctx, ToastKind::Error, err);
                 }
@@ -1398,6 +1399,7 @@ impl MotlyApp {
                 }
                 AppEvent::SearchFailed(err) => {
                     self.search_busy = false;
+                    let err = localize_api_error(self.config.language, &err);
                     self.search_error = Some(err.clone());
                     self.show_toast(ctx, ToastKind::Error, err);
                 }
@@ -1416,6 +1418,7 @@ impl MotlyApp {
                 }
                 AppEvent::UserSearchFailed(err) => {
                     self.search_busy = false;
+                    let err = localize_api_error(self.config.language, &err);
                     self.search_error = Some(err.clone());
                     self.show_toast(ctx, ToastKind::Error, err);
                 }

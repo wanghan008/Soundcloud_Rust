@@ -1121,7 +1121,7 @@ static CHINESE_STRINGS: Strings = Strings {
     low_spec_sub: "关闭模糊阴影、玻璃网格和动态背景，并降低重绘频率，让旧款集成显卡也能保持流畅。",
     search_placeholder_links: "搜索歌曲、艺人，或粘贴 Spotify / YouTube / SoundCloud 链接……",
     search_source_ytm: "YouTube Music（官方）",
-    search_source_sc: "SoundCloud",
+    search_source_sc: "SoundCloud 曲库",
     search_source_ytm_tip: "通过 YouTube Music 获取官方歌曲和艺人信息，并使用 SoundCloud 音频流播放。",
     search_source_sc_tip: "直接搜索 SoundCloud 曲库（混音、DJ Set 和独立音乐）。",
     search_empty_title_ytm: "搜索官方歌曲与播放列表",
@@ -1488,6 +1488,33 @@ pub const fn dtr(lang: Language) -> &'static DiscoverStrings {
     }
 }
 
+/// Translates known SoundCloud connection failures while keeping the URL and
+/// transport detail visible so users can still diagnose DNS, proxy and TLS issues.
+pub fn localize_api_error(lang: Language, raw: &str) -> String {
+    if lang != Language::Chinese {
+        return raw.to_string();
+    }
+
+    if let Some(detail) = raw.strip_prefix("Failed to reach soundcloud.com:") {
+        let detail = detail.trim().replace(
+            "error sending request for url",
+            "网络请求发送失败，目标地址",
+        );
+        return format!(
+            "无法连接到音乐服务 SoundCloud（soundcloud.com）：{detail}。请检查网络连接、DNS、代理或防火墙设置。"
+        );
+    }
+
+    if let Some(detail) = raw.strip_prefix("Failed to read soundcloud.com body:") {
+        return format!(
+            "已连接到 SoundCloud（soundcloud.com），但读取响应内容失败：{}。请检查网络状况或稍后重试。",
+            detail.trim()
+        );
+    }
+
+    raw.to_string()
+}
+
 pub fn resolve_failed_toast(lang: Language, err: &str) -> String {
     match lang {
         Language::English => format!("Couldn't open SoundCloud link: {err}"),
@@ -1675,6 +1702,22 @@ mod tests {
         assert_ne!(en.search_source_ytm, vi.search_source_ytm);
         assert_ne!(en.search_empty_title_ytm, vi.search_empty_title_ytm);
         assert_ne!(en.search_empty_title_ytm, zh.search_empty_title_ytm);
+        assert_eq!(zh.search_tab_tracks, "歌曲");
+        assert_eq!(zh.search_tab_users, "艺人与用户");
+        assert_eq!(dtr(Language::Chinese).search_tab_playlists, "播放列表与专辑");
+        assert_eq!(zh.search_source_ytm, "YouTube Music（官方）");
+        assert_eq!(zh.search_source_sc, "SoundCloud 曲库");
+    }
+
+    #[test]
+    fn soundcloud_connection_error_is_chinese_and_keeps_target_url() {
+        let raw = "Failed to reach soundcloud.com: error sending request for url (https://soundcloud.com/)";
+        let translated = localize_api_error(Language::Chinese, raw);
+        assert!(translated.contains("无法连接到音乐服务 SoundCloud"));
+        assert!(translated.contains("https://soundcloud.com/"));
+        assert!(translated.contains("网络请求发送失败"));
+        assert!(!translated.contains("Failed to reach soundcloud.com"));
+        assert_eq!(localize_api_error(Language::English, raw), raw);
     }
 
     // [native-adblock]
