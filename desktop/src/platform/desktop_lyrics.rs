@@ -349,8 +349,12 @@ mod win32 {
         progress: Option<&[f32]>,
         active_color: u32,
     ) {
-        let face: Vec<u16> = "Segoe UI".encode_utf16().chain(std::iter::once(0)).collect();
-        let font = CreateFontW(-font_px, 0, 0, 0, 700, 0, 0, 0, 1, 0, 0, 5, 0, face.as_ptr());
+        // Segoe UI has incomplete CJK coverage on many Windows installations and can render Chinese as tofu (□).
+        // Prefer the Windows CJK UI font and explicitly request the Simplified-Chinese charset.
+        // GDI can still fall back to an installed CJK font if this face is unavailable.
+        let face: Vec<u16> = "Microsoft YaHei UI".encode_utf16().chain(std::iter::once(0)).collect();
+        const GB2312_CHARSET: u8 = 134;
+        let font = CreateFontW(-font_px, 0, 0, 0, 700, 0, 0, GB2312_CHARSET, 0, 0, 0, 5, 0, face.as_ptr());
         let old_font = SelectObject(hdc, font);
         let chars: Vec<char> = text.chars().collect();
         let mut glyphs: Vec<(Vec<u16>, i32)> = Vec::with_capacity(chars.len());
