@@ -17,8 +17,8 @@ use crate::ui::icons::{
 };
 use crate::ui::theme::{
     anim_bool, bold, ease_out_cubic, format_duration_ms, glass, lerp_color, regular, semibold,
-    shade, spring_scale, with_alpha, AMBER_PREVIEW, BG_BASE, GREEN_GO, TEXT_MUTED, TEXT_PRIMARY,
-    TEXT_SECONDARY,
+    shade, spring_scale, with_alpha, AMBER_PREVIEW, bg_base, GREEN_GO, text_muted, text_primary,
+    text_secondary,
 };
 
 // [opt-07] Global Low-Spec / Potato PC flag synced from `AppConfig::low_spec`.
@@ -225,7 +225,7 @@ fn radial_glow(painter: &Painter, center: Pos2, rx: f32, ry: f32, color: Color32
 }
 
 pub fn ambient_backdrop(painter: &Painter, screen: Rect, accent: Color32, brightness: f32) {
-    painter.rect_filled(screen, 0.0, BG_BASE);
+    painter.rect_filled(screen, 0.0, bg_base());
     if low_spec_enabled() {
         return;
     }
@@ -392,7 +392,7 @@ pub fn text_elided(
 
 pub fn pill_button(ui: &mut Ui, label: &str, primary: bool, accent: Color32) -> Response {
     let font = if primary { bold(13.0) } else { semibold(13.0) };
-    let fg = if primary { Color32::WHITE } else { TEXT_PRIMARY };
+    let fg = if primary { Color32::WHITE } else { text_primary() };
     let galley = ui.painter().layout_no_wrap(label.to_string(), font, fg);
     let size = galley.size() + vec2(28.0, 14.0);
     let (base_rect, resp) = ui.allocate_exact_size(size, Sense::click());
@@ -435,7 +435,7 @@ pub fn pill_button(ui: &mut Ui, label: &str, primary: bool, accent: Color32) -> 
         if primary {
             Color32::WHITE
         } else {
-            lerp_color(TEXT_PRIMARY, Color32::WHITE, h)
+            lerp_color(text_primary(), Color32::WHITE, h)
         },
     );
     resp
@@ -443,7 +443,7 @@ pub fn pill_button(ui: &mut Ui, label: &str, primary: bool, accent: Color32) -> 
 
 pub fn chip_toggle(ui: &mut Ui, label: &str, selected: bool, accent: Color32) -> Response {
     let font = semibold(12.5);
-    let fg = if selected { Color32::WHITE } else { TEXT_SECONDARY };
+    let fg = if selected { Color32::WHITE } else { text_secondary() };
     let galley = ui.painter().layout_no_wrap(label.to_string(), font, fg);
     let size = galley.size() + vec2(22.0, 12.0);
     let (base_rect, resp) = ui.allocate_exact_size(size, Sense::click());
@@ -471,7 +471,7 @@ pub fn chip_toggle(ui: &mut Ui, label: &str, selected: bool, accent: Color32) ->
     ui.painter().galley(
         rect.center() - galley.size() * 0.5,
         galley,
-        lerp_color(lerp_color(TEXT_SECONDARY, TEXT_PRIMARY, h), Color32::WHITE, s),
+        lerp_color(lerp_color(text_secondary(), text_primary(), h), Color32::WHITE, s),
     );
     resp
 }
@@ -519,7 +519,7 @@ pub fn quality_pill(
     } else if quality.is_hq() {
         (GREEN_GO, with_alpha(GREEN_GO, 0.16), with_alpha(GREEN_GO, 0.38))
     } else {
-        (TEXT_SECONDARY, with_alpha(accent, 0.12), glass(0.14))
+        (text_secondary(), with_alpha(accent, 0.12), glass(0.14))
     };
     let galley = painter.layout_no_wrap(label.to_string(), bold(9.5), fg);
     let size = galley.size() + vec2(12.0, 6.0);
@@ -655,7 +655,7 @@ pub fn track_row(
             Align2::CENTER_CENTER,
             small_uint_string(index + 1),
             regular(12.5),
-            if is_current { accent } else { TEXT_MUTED },
+            if is_current { accent } else { text_muted() },
         );
     }
 
@@ -681,11 +681,11 @@ pub fn track_row(
     let dur_text = format_duration_ms(track.duration_ms);
     let dur_galley = ui
         .painter()
-        .layout_no_wrap(dur_text, regular(12.5), TEXT_MUTED);
+        .layout_no_wrap(dur_text, regular(12.5), text_muted());
     ui.painter().galley(
         pos2(dur_right - dur_galley.size().x, rect.center().y - dur_galley.size().y * 0.5),
         dur_galley,
-        TEXT_MUTED,
+        text_muted(),
     );
 
     let like_center = pos2(dur_right - 72.0, rect.center().y);
@@ -707,7 +707,7 @@ pub fn track_row(
         let heart_col = if track.liked {
             accent
         } else {
-            lerp_color(TEXT_MUTED, TEXT_PRIMARY, lh.max(h * 0.7))
+            lerp_color(text_muted(), text_primary(), lh.max(h * 0.7))
         };
         let heart_sz = if like_resp.is_pointer_button_down_on() {
             12.5
@@ -745,7 +745,7 @@ pub fn track_row(
             ui.painter()
                 .circle_filled(extra_center, 13.0, glass(0.12 * eh));
         }
-        let fg = lerp_color(TEXT_SECONDARY, TEXT_PRIMARY, eh);
+        let fg = lerp_color(text_secondary(), text_primary(), eh);
         paint_lucide(
             ui.ctx(),
             ui.painter(),
@@ -789,7 +789,7 @@ pub fn track_row(
             crate::ui::playlist_picker::LUCIDE_PLAY_NEXT,
             pn_center,
             14.5,
-            lerp_color(TEXT_SECONDARY, TEXT_PRIMARY, pnh),
+            lerp_color(text_secondary(), text_primary(), pnh),
         );
         if pn_resp.clicked() {
             consumed_click = true;
@@ -822,7 +822,7 @@ pub fn track_row(
             LUCIDE_CHEVRON_DOWN,
             dn_center,
             14.0,
-            if dn_resp.hovered() { TEXT_PRIMARY } else { TEXT_SECONDARY },
+            if dn_resp.hovered() { text_primary() } else { text_secondary() },
         );
         if dn_resp.clicked() {
             consumed_click = true;
@@ -850,7 +850,7 @@ pub fn track_row(
                 LUCIDE_CHEVRON_UP,
                 up_center,
                 14.0,
-                if up_resp.hovered() { TEXT_PRIMARY } else { TEXT_SECONDARY },
+                if up_resp.hovered() { text_primary() } else { text_secondary() },
             );
             if up_resp.clicked() {
                 consumed_click = true;
@@ -865,7 +865,7 @@ pub fn track_row(
     // Track title & artist
     let text_x = art_rect.right() + 14.0;
     let text_max_w = (leftmost_btn_x - text_x - 10.0).max(60.0);
-    let title_col = if is_current { accent } else { TEXT_PRIMARY };
+    let title_col = if is_current { accent } else { text_primary() };
     let title_y = if compact {
         rect.center().y - 16.5
     } else {
@@ -940,7 +940,7 @@ pub fn track_row(
         pos2(artist_x, artist_y),
         &track.artist,
         regular(if compact { 12.0 } else { 12.5 }),
-        TEXT_SECONDARY,
+        text_secondary(),
         artist_max_w,
     );
     if let Some(aid) = track.artist_id.filter(|&id| id > 0) {
@@ -1064,7 +1064,7 @@ pub fn playlist_card(
         pos2(text_x, art_rect.bottom() + 9.0),
         &playlist.title,
         semibold(13.5),
-        TEXT_PRIMARY,
+        text_primary(),
         art_side - 4.0,
     );
     text_elided(
@@ -1072,7 +1072,7 @@ pub fn playlist_card(
         pos2(text_x, art_rect.bottom() + 28.0),
         &playlist_subtitle(lang, playlist.track_count, &playlist.creator),
         regular(12.0),
-        TEXT_SECONDARY,
+        text_secondary(),
         art_side - 4.0,
     );
 
@@ -1141,7 +1141,7 @@ pub fn render_playlist_detail(
             LUCIDE_CHEVRON_LEFT,
             br.center(),
             16.0,
-            TEXT_PRIMARY,
+            text_primary(),
         );
         if bresp.clicked() {
             act.back = true;
@@ -1150,7 +1150,7 @@ pub fn render_playlist_detail(
         ui.label(
             egui::RichText::new(back_label)
                 .font(semibold(13.5))
-                .color(TEXT_SECONDARY),
+                .color(text_secondary()),
         );
     });
     ui.add_space(12.0);
@@ -1169,12 +1169,12 @@ pub fn render_playlist_detail(
                     s.playlist_badge
                 })
                 .font(semibold(10.5))
-                .color(TEXT_MUTED),
+                .color(text_muted()),
             );
             ui.label(
                 egui::RichText::new(&pl.title)
                     .font(bold(24.0))
-                    .color(TEXT_PRIMARY),
+                    .color(text_primary()),
             );
             ui.horizontal(|ui| {
                 if let Some(cid) = pl.creator_id.filter(|&id| id > 0) {
@@ -1183,7 +1183,7 @@ pub fn render_playlist_detail(
                             egui::Label::new(
                                 egui::RichText::new(&pl.creator)
                                     .font(semibold(13.0))
-                                    .color(TEXT_SECONDARY),
+                                    .color(text_secondary()),
                             )
                             .sense(Sense::click()),
                         )
@@ -1209,13 +1209,13 @@ pub fn render_playlist_detail(
                     ui.label(
                         egui::RichText::new(&pl.creator)
                             .font(regular(13.0))
-                            .color(TEXT_SECONDARY),
+                            .color(text_secondary()),
                     );
                 }
                 ui.label(
                     egui::RichText::new(format!("·  {}", tracks_count(lang, pl.track_count)))
                         .font(regular(13.0))
-                        .color(TEXT_SECONDARY),
+                        .color(text_secondary()),
                 );
             });
             ui.add_space(14.0);
@@ -1292,13 +1292,13 @@ pub fn empty_state(ui: &mut Ui, title: &str, subtitle: &str) {
         ui.label(
             egui::RichText::new(title)
                 .font(semibold(17.0))
-                .color(TEXT_PRIMARY),
+                .color(text_primary()),
         );
         ui.add_space(6.0);
         ui.label(
             egui::RichText::new(subtitle)
                 .font(regular(13.5))
-                .color(TEXT_SECONDARY),
+                .color(text_secondary()),
         );
     });
 }
