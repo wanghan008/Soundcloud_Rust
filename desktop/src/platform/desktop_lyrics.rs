@@ -15,6 +15,7 @@ struct OverlayState {
     lines: Vec<LyricLine>,
     position_secs: f64,
     is_playing: bool,
+    playback_speed: f32,
     updated_at: Option<Instant>,
 }
 
@@ -26,7 +27,7 @@ impl OverlayState {
         let mut pos = self.position_secs;
         if self.is_playing {
             if let Some(at) = self.updated_at {
-                pos += at.elapsed().as_secs_f64();
+                pos += at.elapsed().as_secs_f64() * f64::from(self.playback_speed.clamp(0.5, 2.0));
             }
         }
         let idx = self.lines.partition_point(|line| line.time_secs <= pos);
@@ -71,6 +72,7 @@ impl DesktopLyricsOverlay {
         payload: Option<&LyricsPayload>,
         position_secs: f64,
         is_playing: bool,
+        playback_speed: f32,
     ) {
         let mut state = self.state.lock().unwrap_or_else(|e| e.into_inner());
         state.enabled = enabled;
@@ -84,6 +86,7 @@ impl DesktopLyricsOverlay {
         };
         state.position_secs = if position_secs.is_finite() { position_secs.max(0.0) } else { 0.0 };
         state.is_playing = is_playing;
+        state.playback_speed = playback_speed;
         state.updated_at = Some(Instant::now());
         if !enabled {
             state.visible = false;
