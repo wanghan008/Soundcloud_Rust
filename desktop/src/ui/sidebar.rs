@@ -391,46 +391,6 @@ pub fn render_sidebar(ctx: &egui::Context, props: SidebarProps<'_>) -> SidebarAc
                                     .font(semibold(10.5))
                                     .color(with_alpha(TEXT_MUTED, label_alpha)),
                             );
-                            // [library] Quick "+" create playlist button in sidebar header.
-                            if signed_in {
-                                ui.with_layout(
-                                    egui::Layout::right_to_left(egui::Align::Center),
-                                    |ui| {
-                                        let (pr, presp) =
-                                            ui.allocate_exact_size(Vec2::splat(22.0), Sense::click());
-                                        let presp = presp
-                                            .on_hover_cursor(CursorIcon::PointingHand)
-                                            .on_hover_text(ls.new_playlist);
-                                        if presp.hovered() {
-                                            ui.painter().circle_filled(
-                                                pr.center(),
-                                                10.5,
-                                                glass(0.11 * panel_alpha),
-                                            );
-                                        }
-                                        paint_lucide(
-                                            ctx,
-                                            ui.painter(),
-                                            crate::ui::icons::LUCIDE_PLUS,
-                                            pr.center(),
-                                            12.5,
-                                            with_alpha(
-                                                if presp.hovered() {
-                                                    TEXT_PRIMARY
-                                                } else {
-                                                    TEXT_MUTED
-                                                },
-                                                label_alpha,
-                                            ),
-                                        );
-                                        if presp.clicked() {
-                                            crate::library::push_ui_action(
-                                                crate::library::LibraryUiAction::NewPlaylist,
-                                            );
-                                        }
-                                    },
-                                );
-                            }
                         });
                         ui.add_space(4.0);
                     }
