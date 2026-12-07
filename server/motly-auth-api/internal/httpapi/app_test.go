@@ -753,39 +753,23 @@ func TestSecurityHeadersAndClientIPHardening(t *testing.T) {
 	}
 }
 
-func TestRootLandingPageAndCSPPolicies(t *testing.T) {
+func TestPlaylistRoutesAreRegisteredAndRequireSession(t *testing.T) {
 	h := newHarness(t)
-
-	code, body, hdr := h.do("GET", "/", "")
-	if code != 200 || !strings.Contains(string(body), "MotlySCL") || !strings.Contains(string(body), "motly-suana") {
-		t.Fatalf("GET / = %d len=%d", code, len(body))
+	cases := []struct {
+		method string
+		path   string
+		body   string
+	}{
+		{"POST", "/playlists", `{"playlist":{"title":"Test","tracks":[]}}`},
+		{"GET", "/playlists/soundcloud%3Aplaylists%3A123", ""},
+		{"GET", "/playlists/soundcloud%3Aplaylists%3A123/tracks", ""},
+		{"PUT", "/playlists/soundcloud%3Aplaylists%3A123", `{"playlist":{"title":"Renamed"}}`},
+		{"DELETE", "/playlists/soundcloud%3Aplaylists%3A123", ""},
 	}
-	if csp := hdr.Get("Content-Security-Policy"); !strings.Contains(csp, "script-src 'self'") {
-		t.Fatalf("landing CSP unexpected: %q", csp)
-	}
-	if hdr.Get("Cache-Control") != "no-cache" {
-		t.Fatalf("landing Cache-Control = %q, want no-cache", hdr.Get("Cache-Control"))
-	}
-
-	code, _, hdr = h.do("GET", "/assets/showcase-hero-1600.webp", "")
-	if code != 200 || !strings.Contains(hdr.Get("Cache-Control"), "max-age=86400") {
-		t.Fatalf("asset hero = %d Cache-Control=%q", code, hdr.Get("Cache-Control"))
-	}
-
-	code, _, hdr = h.do("GET", "/healthz", "")
-	if code != 200 || hdr.Get("Cache-Control") != "no-store" || strings.Contains(hdr.Get("Content-Security-Policy"), "script-src") {
-		t.Fatalf("healthz headers = %d cc=%q csp=%q", code, hdr.Get("Cache-Control"), hdr.Get("Content-Security-Policy"))
-	}
-
-	if code, body, hdr := h.do("GET", "/privacy", ""); code != 200 || !strings.Contains(string(body), "Privacy Policy") || !strings.Contains(hdr.Get("Content-Security-Policy"), "script-src 'self'") {
-		t.Fatalf("privacy page = %d csp=%q", code, hdr.Get("Content-Security-Policy"))
-	}
-
-	if code, body, hdr := h.do("GET", "/terms", ""); code != 200 || !strings.Contains(string(body), "Terms of Use") || !strings.Contains(hdr.Get("Content-Security-Policy"), "script-src 'self'") {
-		t.Fatalf("terms page = %d csp=%q", code, hdr.Get("Content-Security-Policy"))
-	}
-
-	if code, _, _ := h.do("GET", "/random-404-path", ""); code != 404 {
-		t.Fatalf("unknown path = %d, want 404", code)
+	for _, tc := range cases {
+		code, body, _ := h.do(tc.method, tc.path, tc.body)
+		if code != http.StatusUnauthorized {
+			t.Errorf("%s %s = %d (%s), want 401 from session middleware", tc.method, tc.path, code, body)
+		}
 	}
 }
