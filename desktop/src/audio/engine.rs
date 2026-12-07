@@ -2771,6 +2771,10 @@ impl AudioEngine {
         true
     }
 
+    pub fn playback_speed(&self) -> f32 {
+        *lock_unpoisoned(&self.speed)
+    }
+
     pub fn snapshot(&self) -> PlaybackSnapshot {
         let has_track = self.snap_has_track.load(Ordering::Acquire);
         if !has_track {
