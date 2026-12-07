@@ -1,6 +1,7 @@
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, OnceLock};
+use std::sync::atomic::{AtomicU8, Ordering};
 
 use egui::{
     Color32, CornerRadius, CursorIcon, FontData, FontDefinitions, FontFamily, FontId, Stroke,
@@ -31,6 +32,49 @@ pub const TEXT_MUTED: Color32 = Color32::from_rgb(118, 130, 150);
 pub const GREEN_GO: Color32 = Color32::from_rgb(52, 211, 153);
 pub const AMBER_PREVIEW: Color32 = Color32::from_rgb(251, 191, 36);
 pub const ERROR_RED: Color32 = Color32::from_rgb(248, 113, 113);
+static ACTIVE_THEME: AtomicU8 = AtomicU8::new(0);
+
+fn active_theme_id() -> u8 { ACTIVE_THEME.load(Ordering::Relaxed) }
+fn theme_is_light() -> bool { matches!(active_theme_id(), 1 | 2) }
+
+pub fn text_primary() -> Color32 {
+    match active_theme_id() {
+        1 => Color32::from_rgb(30, 35, 45), 2 => Color32::from_rgb(64, 55, 43),
+        3 => Color32::from_rgb(235, 243, 255), 4 => Color32::from_rgb(246, 237, 255),
+        5 => Color32::from_rgb(231, 246, 235), _ => Color32::from_rgb(248, 250, 252),
+    }
+}
+pub fn text_secondary() -> Color32 {
+    match active_theme_id() {
+        1 => Color32::from_rgb(83, 92, 106), 2 => Color32::from_rgb(105, 94, 77),
+        3 => Color32::from_rgb(166, 190, 220), 4 => Color32::from_rgb(196, 177, 218),
+        5 => Color32::from_rgb(169, 199, 177), _ => Color32::from_rgb(163, 174, 191),
+    }
+}
+pub fn text_muted() -> Color32 {
+    match active_theme_id() {
+        1 => Color32::from_rgb(112, 120, 132), 2 => Color32::from_rgb(130, 118, 99),
+        3 => Color32::from_rgb(125, 151, 184), 4 => Color32::from_rgb(151, 132, 174),
+        5 => Color32::from_rgb(130, 160, 139), _ => Color32::from_rgb(118, 130, 150),
+    }
+}
+pub fn bg_base() -> Color32 {
+    theme_background(match active_theme_id() {
+        1 => ThemeStyle::PureWhite, 2 => ThemeStyle::WarmLight, 3 => ThemeStyle::DeepBlue,
+        4 => ThemeStyle::Purple, 5 => ThemeStyle::Forest, _ => ThemeStyle::OledDark,
+    })
+}
+pub fn glass_modal() -> Color32 {
+    match active_theme_id() {
+        1 => Color32::from_rgb(255, 255, 255), 2 => Color32::from_rgb(250, 247, 239),
+        3 => Color32::from_rgb(23, 40, 62), 4 => Color32::from_rgb(45, 32, 61),
+        5 => Color32::from_rgb(28, 47, 36), _ => GLASS_MODAL,
+    }
+}
+pub fn glass_input() -> Color32 {
+    if theme_is_light() { Color32::from_black_alpha(10) } else { GLASS_INPUT }
+}
+
 
 pub const RADIUS_PANEL: CornerRadius = CornerRadius::same(18);
 pub const RADIUS_CARD: CornerRadius = CornerRadius::same(14);
