@@ -93,13 +93,18 @@ HTTPS service, health check, volume mount and Machine size. See the
 [Fly app configuration docs](https://fly.io/docs/reference/configuration/)
 and [Fly secrets docs](https://fly.io/docs/apps/secrets/).
 
-## Deployment note
+## Important
 
 Committing this source does not update the existing `motlysuana.org` server.
-Deploy this directory to a Go/Docker-capable host, then configure the desktop
-build to use that HTTPS gateway. In the GitHub repository, open **Settings →
-Secrets and variables → Actions → Variables** and create the repository variable
-`SOUNDCLOUD_RUST_OAUTH_GATEWAY` with the origin only, for example
-`https://music-api.example.com` (no trailing slash). The Windows Actions build
-embeds this origin as the trusted one-click OAuth gateway. Keep the session
-store persistent or users will need to sign in again after a restart.
+The Fly.io workflow is currently on the `feat/playlist-gateway` branch.
+GitHub only enables the **Run workflow** button after a `workflow_dispatch`
+workflow exists on the repository's default branch, so merge this branch into
+`main` before the first manual Fly deployment. The workflow can then deploy
+the selected branch from the Actions page.
+
+After Fly is healthy, set the Actions variable
+`SOUNDCLOUD_RUST_OAUTH_GATEWAY` to the Fly HTTPS origin and run the Windows
+build workflow again. The desktop build embeds this origin as the trusted
+one-click OAuth gateway. Keep the `/data` volume attached; deleting it or
+changing the SoundCloud client secret (which derives the encryption key when
+`SESSION_SECRET` is unset) will invalidate stored sessions.
