@@ -121,13 +121,16 @@ impl DesktopLyricsOverlay {
         let hwnd = self.hwnd.load(Ordering::Acquire);
         if hwnd == 0 { return; }
         unsafe {
-            use windows_sys::Win32::UI::WindowsAndMessaging::{InvalidateRect, ShowWindow, SW_HIDE, SW_SHOWNOACTIVATE};
+            use windows_sys::Win32::UI::WindowsAndMessaging::{InvalidateRect, PostMessageW, ShowWindow, SW_HIDE, SW_SHOWNOACTIVATE, WM_CLOSE};
             let visible = {
                 let state = self.state.lock().unwrap_or_else(|e| e.into_inner());
                 state.visible && state.enabled && !state.lines.is_empty()
             };
             ShowWindow(hwnd as _, if visible { SW_SHOWNOACTIVATE } else { SW_HIDE });
             let _ = InvalidateRect(hwnd as _, std::ptr::null(), 1);
+            if self.stop.load(Ordering::Acquire) {
+                let _ = PostMessageW(hwnd as _, WM_CLOSE, 0, 0);
+            }
         }
     }
 }
