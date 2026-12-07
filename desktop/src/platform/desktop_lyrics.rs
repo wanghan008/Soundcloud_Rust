@@ -23,18 +23,28 @@ struct OverlayState {
 }
 
 impl OverlayState {
-    fn current_line(&self) -> &str {
-        if self.lines.is_empty() {
-            return "";
-        }
+    fn playback_position(&self) -> f64 {
         let mut pos = self.position_secs;
         if self.is_playing {
             if let Some(at) = self.updated_at {
                 pos += at.elapsed().as_secs_f64() * f64::from(self.playback_speed.clamp(0.5, 2.0));
             }
         }
+        pos
+    }
+
+    fn current_line(&self) -> Option<(String, f32)> {
+        let pos = self.playback_position();
         let idx = self.lines.partition_point(|line| line.time_secs <= pos);
-        if idx == 0 { "" } else { self.lines[idx - 1].text.as_str() }
+        let index = idx.checked_sub(1)?;
+        let line = self.lines.get(index)?;
+        let next_time = self.lines.get(index + 1)
+            .map(|next| next.time_secs)
+            .filter(|next| *next > line.time_secs)
+            .unwrap_or(line.time_secs + 4.0);
+        let progress = ((pos - line.time_secs) / (next_time - line.time_secs))
+            .clamp(0.0, 1.0) as f32;
+        Some((line.text.clone(), progress))
     }
 }
 
@@ -231,8 +241,8 @@ mod win32 {
     use std::ptr::null_mut;
     use windows_sys::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
     use windows_sys::Win32::Graphics::Gdi::{
-        BeginPaint, CreateSolidBrush, DeleteObject, EndPaint, FillRect, SetBkMode,
-        SetTextColor, TextOutW, TRANSPARENT,
+        BeginPaint, CreateFontW, CreateSolidBrush, DeleteObject, EndPaint, FillRect,
+        GetTextExtentPoint32W, SelectObject, SetBkMode, SetTextColor, TextOutW, TRANSPARENT,
     };
     use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
     use windows_sys::Win32::UI::WindowsAndMessaging::{
@@ -274,7 +284,8 @@ mod win32 {
             );
             if hwnd.is_null() { return; }
             hwnd_out.store(hwnd as isize, Ordering::Release);
-            SetLayeredWindowAttributes(hwnd, 0, 224, LWA_ALPHA);
+            // Black is the color key: all unused overlay pixels are truly transparent.
+            SetLayeredWindowAttributes(hwnd, 0x000000, 255, LWA_COLORKEY);
             let sw = windows_sys::Win32::UI::WindowsAndMessaging::GetSystemMetrics(0);
             let sh = windows_sys::Win32::UI::WindowsAndMessaging::GetSystemMetrics(1);
             SetWindowPos(hwnd, HWND_TOPMOST, (sw - 920) / 2, sh - 150, 920, 66, SWP_NOACTIVATE | SWP_SHOWWINDOW);
@@ -303,20 +314,46 @@ mod win32 {
             WM_PAINT => {
                 let mut ps: windows_sys::Win32::Graphics::Gdi::PAINTSTRUCT = std::mem::zeroed();
                 let hdc = BeginPaint(hwnd, &mut ps);
-                let brush = CreateSolidBrush(0x001b1512);
+                let brush = CreateSolidBrush(0x000000);
                 FillRect(hdc, &ps.rcPaint, brush);
                 DeleteObject(brush);
                 SetBkMode(hdc, TRANSPARENT as i32);
-                SetTextColor(hdc, 0x00ffffff);
-                let text = STATE.get().and_then(|state| {
+                let line = STATE.get().and_then(|state| {
                     let state = state.lock().unwrap_or_else(|e| e.into_inner());
-                    if state.visible && state.enabled {
-                        Some(state.current_line().to_owned())
-                    } else { None }
-                }).unwrap_or_default();
-                let wide: Vec<u16> = text.encode_utf16().collect();
-                if !wide.is_empty() {
-                    TextOutW(hdc, 24, 20, wide.as_ptr(), wide.len() as i32);
+                    if state.visible && state.enabled { state.current_line() } else { None }
+                });
+                if let Some((text, progress)) = line {
+                    // Large, bold desktop lyrics; background pixels remain color-key transparent.
+                    let face: Vec<u16> = "Segoe UI".encode_utf16().chain(std::iter::once(0)).collect();
+                    let font = CreateFontW(
+                        -34, 0, 0, 0, 700, 0, 0, 0, 1, 0, 0, 5, 0, face.as_ptr(),
+                    );
+                    let old_font = SelectObject(hdc, font);
+                    let chars: Vec<char> = text.chars().collect();
+                    let completed = progress * chars.len() as f32;
+                    let mut x = 24;
+                    for (index, ch) in chars.iter().enumerate() {
+                        let encoded: Vec<u16> = ch.encode_utf16(&mut [0; 2]).to_vec();
+                        let color = if (index as f32) < completed.floor() {
+                            0x00ffb45f
+                        } else if index as f32 < completed.ceil() && completed.fract() > 0.0 {
+                            let t = completed.fract();
+                            let r = (255.0_f32 * t + 255.0 * (1.0 - t)) as u32;
+                            let g = (180.0_f32 * t + 255.0 * (1.0 - t)) as u32;
+                            let b = (95.0_f32 * t + 255.0 * (1.0 - t)) as u32;
+                            (b << 16) | (g << 8) | r
+                        } else {
+                            0x00ffffff
+                        };
+                        SetTextColor(hdc, color);
+                        TextOutW(hdc, x, 14, encoded.as_ptr(), encoded.len() as i32);
+                        let mut size: windows_sys::Win32::Graphics::Gdi::SIZE = std::mem::zeroed();
+                        if GetTextExtentPoint32W(hdc, encoded.as_ptr(), encoded.len() as i32, &mut size) != 0 {
+                            x += size.cx;
+                        }
+                    }
+                    SelectObject(hdc, old_font);
+                    DeleteObject(font);
                 }
                 EndPaint(hwnd, &ps);
                 0
