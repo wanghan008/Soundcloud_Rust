@@ -1600,11 +1600,11 @@ fn render_account_tab(
         },
     );
 
-    // [desktop-lyrics] Floating single-line lyrics overlay, opt-in.
+    // [desktop-lyrics] Independent, draggable two-line floating lyrics overlay.
     let (lyrics_title, lyrics_sub) = match lang {
-        Language::Chinese => ("桌面歌词", "最小化到系统托盘时显示单行歌词，并自动匹配当前歌曲"),
-        Language::Vietnamese => ("Lời bài hát trên màn hình", "Hiển thị một dòng lời khi thu nhỏ vào khay hệ thống và tự tìm lời cho bài đang phát"),
-        Language::English => ("Desktop Lyrics", "Show one line of lyrics while minimized to the system tray and automatically match the current track"),
+        Language::Chinese => ("桌面悬浮歌词", "独立置顶双行歌词窗口；播放时自动同步，可拖动到桌面任意位置"),
+        Language::Vietnamese => ("Lời bài hát nổi", "Cửa sổ lời hai dòng luôn nổi, đồng bộ phát nhạc và có thể kéo đến vị trí bất kỳ"),
+        Language::English => ("Floating Desktop Lyrics", "Independent always-on-top two-line lyrics; synced to playback and freely draggable"),
     };
     section_card(ui, lyrics_title, lyrics_sub, |ui| {
         ui.horizontal(|ui| {

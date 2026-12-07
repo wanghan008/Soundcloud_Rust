@@ -46,6 +46,12 @@ impl OverlayState {
             .clamp(0.0, 1.0) as f32;
         Some((line.text.clone(), progress))
     }
+
+    fn next_line(&self) -> Option<String> {
+        let pos = self.playback_position();
+        let active = self.lines.partition_point(|line| line.time_secs <= pos).checked_sub(1)?;
+        self.lines.get(active + 1).map(|line| line.text.clone())
+    }
 }
 
 #[derive(Clone)]
@@ -251,7 +257,7 @@ mod win32 {
         TranslateMessage, CS_HREDRAW, CS_VREDRAW, CW_USEDEFAULT, HWND_TOPMOST, MSG,
         SW_HIDE, SW_SHOWNOACTIVATE, SWP_NOACTIVATE, SWP_SHOWWINDOW, WM_DESTROY, WM_NCHITTEST,
         WM_PAINT, WM_TIMER, WNDCLASSW, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW,
-        WS_EX_TOPMOST, WS_POPUP, HTTRANSPARENT, LWA_COLORKEY, SetWindowPos,
+        WS_EX_TOPMOST, WS_POPUP, HTCAPTION, LWA_COLORKEY, SetWindowPos,
     };
 
     const CLASS_NAME: &[u16] = &[77,111,116,108,121,68,101,115,107,116,111,112,76,121,114,105,99,115,0];
@@ -279,7 +285,7 @@ mod win32 {
                 CLASS_NAME.as_ptr(),
                 CLASS_NAME.as_ptr(),
                 WS_POPUP,
-                CW_USEDEFAULT, CW_USEDEFAULT, 920, 66,
+                CW_USEDEFAULT, CW_USEDEFAULT, 920, 100,
                 std::ptr::null_mut(), std::ptr::null_mut(), instance, null_mut::<c_void>(),
             );
             if hwnd.is_null() { return; }
@@ -288,7 +294,7 @@ mod win32 {
             SetLayeredWindowAttributes(hwnd, 0x000000, 255, LWA_COLORKEY);
             let sw = windows_sys::Win32::UI::WindowsAndMessaging::GetSystemMetrics(0);
             let sh = windows_sys::Win32::UI::WindowsAndMessaging::GetSystemMetrics(1);
-            SetWindowPos(hwnd, HWND_TOPMOST, (sw - 920) / 2, sh - 150, 920, 66, SWP_NOACTIVATE | SWP_SHOWWINDOW);
+            SetWindowPos(hwnd, HWND_TOPMOST, (sw - 920) / 2, sh - 190, 920, 100, SWP_NOACTIVATE | SWP_SHOWWINDOW);
             ShowWindow(hwnd, SW_HIDE);
 
             let mut msg: MSG = std::mem::zeroed();
@@ -304,9 +310,59 @@ mod win32 {
         }
     }
 
+    unsafe fn draw_lyric_line(
+        hdc: windows_sys::Win32::Graphics::Gdi::HDC,
+        text: &str,
+        y: i32,
+        font_px: i32,
+        progress: Option<f32>,
+    ) {
+        let face: Vec<u16> = "Segoe UI".encode_utf16().chain(std::iter::once(0)).collect();
+        let font = CreateFontW(-font_px, 0, 0, 0, 700, 0, 0, 0, 1, 0, 0, 5, 0, face.as_ptr());
+        let old_font = SelectObject(hdc, font);
+        let chars: Vec<char> = text.chars().collect();
+        let mut glyphs: Vec<(Vec<u16>, i32)> = Vec::with_capacity(chars.len());
+        let mut total_width = 0i32;
+        for ch in &chars {
+            let mut buf = [0u16; 2];
+            let encoded = ch.encode_utf16(&mut buf).to_vec();
+            let mut width = 0i32;
+            for unit in &encoded {
+                let mut unit_width = 0i32;
+                if GetCharWidth32W(hdc, *unit as u32, *unit as u32, &mut unit_width) != 0 {
+                    width += unit_width.max(0);
+                }
+            }
+            total_width += width;
+            glyphs.push((encoded, width));
+        }
+        let mut x = ((920 - total_width) / 2).max(18);
+        let completed = progress.unwrap_or(0.0).clamp(0.0, 1.0) * chars.len() as f32;
+        for (index, (encoded, width)) in glyphs.iter().enumerate() {
+            let color = match progress {
+                None => 0x00d8d8d8,
+                Some(_) if (index as f32) < completed.floor() => 0x005fb4ff,
+                Some(_) if (index as f32) < completed.ceil() && completed.fract() > 0.0 => {
+                    let t = completed.fract();
+                    let r = (255.0_f32 * t + 216.0 * (1.0 - t)) as u32;
+                    let g = (180.0_f32 * t + 216.0 * (1.0 - t)) as u32;
+                    let b = (95.0_f32 * t + 216.0 * (1.0 - t)) as u32;
+                    (b << 16) | (g << 8) | r
+                }
+                Some(_) => 0x00d8d8d8,
+            };
+            SetTextColor(hdc, color);
+            TextOutW(hdc, x, y, encoded.as_ptr(), encoded.len() as i32);
+            x += *width;
+        }
+        SelectObject(hdc, old_font);
+        DeleteObject(font);
+    }
+
     unsafe extern "system" fn wnd_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
         match msg {
-            WM_NCHITTEST => HTTRANSPARENT as LRESULT,
+            // The lyric surface acts as a caption so it can be dragged freely.
+            WM_NCHITTEST => HTCAPTION as LRESULT,
             WM_TIMER => {
                 let _ = windows_sys::Win32::Graphics::Gdi::InvalidateRect(hwnd, std::ptr::null(), 1);
                 0
@@ -318,46 +374,22 @@ mod win32 {
                 FillRect(hdc, &ps.rcPaint, brush);
                 DeleteObject(brush);
                 SetBkMode(hdc, TRANSPARENT as i32);
-                let line = STATE.get().and_then(|state| {
+                let lines = STATE.get().and_then(|state| {
                     let state = state.lock().unwrap_or_else(|e| e.into_inner());
-                    if state.visible && state.enabled { state.current_line() } else { None }
-                });
-                if let Some((text, progress)) = line {
-                    // Large, bold desktop lyrics; background pixels remain color-key transparent.
-                    let face: Vec<u16> = "Segoe UI".encode_utf16().chain(std::iter::once(0)).collect();
-                    let font = CreateFontW(
-                        -34, 0, 0, 0, 700, 0, 0, 0, 1, 0, 0, 5, 0, face.as_ptr(),
-                    );
-                    let old_font = SelectObject(hdc, font);
-                    let chars: Vec<char> = text.chars().collect();
-                    let completed = progress * chars.len() as f32;
-                    let mut x = 24;
-                    for (index, ch) in chars.iter().enumerate() {
-                        let mut encoded_buf = [0u16; 2];
-                        let encoded: Vec<u16> = ch.encode_utf16(&mut encoded_buf).to_vec();
-                        let color = if (index as f32) < completed.floor() {
-                            0x005fb4ff
-                        } else if (index as f32) < completed.ceil() && completed.fract() > 0.0 {
-                            let t = completed.fract();
-                            let r = (255.0_f32 * t + 255.0 * (1.0 - t)) as u32;
-                            let g = (180.0_f32 * t + 255.0 * (1.0 - t)) as u32;
-                            let b = (95.0_f32 * t + 255.0 * (1.0 - t)) as u32;
-                            (b << 16) | (g << 8) | r
-                        } else {
-                            0x00ffffff
-                        };
-                        SetTextColor(hdc, color);
-                        TextOutW(hdc, x, 14, encoded.as_ptr(), encoded.len() as i32);
-                        // Query the glyph advance without relying on an unexported SIZE binding.
-                        for unit in &encoded {
-                            let mut width = 0i32;
-                            if GetCharWidth32W(hdc, *unit as u32, *unit as u32, &mut width) != 0 {
-                                x += width.max(0);
-                            }
-                        }
+                    if state.visible && state.enabled {
+                        Some((state.current_line(), state.next_line()))
+                    } else {
+                        None
                     }
-                    SelectObject(hdc, old_font);
-                    DeleteObject(font);
+                });
+                if let Some((current, next)) = lines {
+                    // Two-line layout: large active lyric and a smaller upcoming lyric.
+                    if let Some((text, progress)) = current {
+                        draw_lyric_line(hdc, &text, 8, 34, Some(progress));
+                    }
+                    if let Some(text) = next {
+                        draw_lyric_line(hdc, &text, 58, 22, None);
+                    }
                 }
                 EndPaint(hwnd, &ps);
                 0
