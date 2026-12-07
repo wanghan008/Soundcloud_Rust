@@ -1,4 +1,5 @@
 pub mod runner;
+pub mod desktop_lyrics;
 pub mod secrets;
 pub mod tray;
 
