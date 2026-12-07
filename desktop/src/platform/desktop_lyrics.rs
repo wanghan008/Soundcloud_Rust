@@ -73,11 +73,6 @@ impl OverlayState {
         Some((line.text.clone(), progress))
     }
 
-    fn next_line(&self) -> Option<String> {
-        let pos = self.playback_position();
-        let active = self.lines.partition_point(|line| line.time_secs <= pos).checked_sub(1)?;
-        self.lines.get(active + 1).map(|line| line.text.clone())
-    }
 }
 
 #[derive(Clone)]
@@ -291,7 +286,7 @@ mod win32 {
         CS_HREDRAW, CS_VREDRAW, CW_USEDEFAULT, GWL_EXSTYLE, HWND_TOPMOST, MF_STRING, MSG,
         SW_HIDE, SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
         SWP_NOZORDER, SWP_SHOWWINDOW, TPM_NONOTIFY, TPM_RETURNCMD, WM_CONTEXTMENU,
-        WM_DESTROY, WM_HOTKEY, WM_LBUTTONDOWN, WM_NCHITTEST, WM_PAINT, WM_RBUTTONUP,
+        WM_DESTROY, WM_LBUTTONDOWN, WM_NCHITTEST, WM_PAINT, WM_RBUTTONUP,
         WM_TIMER, WNDCLASSW, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW,
         WS_EX_TOPMOST, WS_EX_TRANSPARENT, WS_POPUP, HTCAPTION, LWA_COLORKEY,
     };
