@@ -2066,13 +2066,16 @@ impl NativeApp for MotlyApp {
             tray.update_now_playing(meta, snap.is_playing);
         }
 
-        // [opt-05] Lazy lyrics network guard: drop stale lyrics when track changes and only
-        // auto-query LRCLib when Now Playing is open on the Lyrics pane.
+        // [desktop-lyrics] Clear stale lyrics on track changes. When the optional desktop
+        // lyrics feature is enabled, resolve lyrics automatically even if the Lyrics pane is
+        // closed; otherwise retain the original lazy behavior for the in-app Lyrics pane.
         let active_track_id = track_at(&self.queue, self.queue_index).map(|t| t.id);
         if self.lyrics_state.track_id() != active_track_id {
             self.lyrics_state = LyricsViewState::Idle;
         }
-        if should_auto_sync_lyrics(self.now_playing_open, self.np_pane) {
+        if self.config.desktop_lyrics_enabled
+            || should_auto_sync_lyrics(self.now_playing_open, self.np_pane)
+        {
             self.sync_lyrics_for_active_track(false); // [audio]
         }
         let sleep_status = self.audio.sleep_status(); // [audio]
