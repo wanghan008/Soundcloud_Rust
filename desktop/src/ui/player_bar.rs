@@ -345,7 +345,7 @@ pub fn render_player_bar(ctx: &egui::Context, props: PlayerBarProps<'_>) -> Play
                         let tip_str = format_duration_secs(hover_t);
                         let g = ui
                             .painter()
-                            .layout_no_wrap(tip_str, semibold(11.5), Color32::WHITE);
+                            .layout_no_wrap(tip_str, semibold(11.5), text_primary());
                         let tip_w = g.size().x + 16.0;
                         let tip_h = g.size().y + 8.0;
                         let tip_x = hp
@@ -363,7 +363,7 @@ pub fn render_player_bar(ctx: &egui::Context, props: PlayerBarProps<'_>) -> Play
                             Stroke::new(1.0_f32, glass(0.18 * sh)),
                             StrokeKind::Inside,
                         );
-                        over.galley(bg.center() - g.size() * 0.5, g, Color32::WHITE);
+                        over.galley(bg.center() - g.size() * 0.5, g, text_primary());
                     }
                 }
             }
