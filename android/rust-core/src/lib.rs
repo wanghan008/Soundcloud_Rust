@@ -497,6 +497,7 @@ async fn dispatch_async(state: &'static CoreState, req: Value) -> Result<Value, 
                         match guard.config.language {
                             Language::English => "All Music",
                             Language::Vietnamese => "Tất cả thể loại",
+                            Language::Chinese => "全部音乐",
                         }
                     } else {
                         *label
@@ -571,6 +572,7 @@ async fn dispatch_async(state: &'static CoreState, req: Value) -> Result<Value, 
             let hl = match lang {
                 Language::Vietnamese => "vi",
                 Language::English => "en",
+                Language::Chinese => "zh-CN",
             };
 
             let (mut tracks, has_more) = if use_sc {
@@ -614,6 +616,7 @@ async fn dispatch_async(state: &'static CoreState, req: Value) -> Result<Value, 
             let hl = match lang {
                 Language::Vietnamese => "vi",
                 Language::English => "en",
+                Language::Chinese => "zh-CN",
             };
 
             let (playlists, has_more) = if use_sc {
