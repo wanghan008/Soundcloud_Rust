@@ -257,7 +257,8 @@ pub fn apply_theme(ctx: &egui::Context, theme: ThemeStyle) {
     ctx.set_style(style);
 }
 
-const POTATO_MAX_CJK_FONT_BYTES: u64 = 8 * 1024 * 1024;
+// Keep one CJK fallback even on low-spec machines; 32 MiB is the upper bound.
+const POTATO_MAX_CJK_FONT_BYTES: u64 = 32 * 1024 * 1024;
 
 pub(crate) fn resolve_windows_fonts_dir_from_vars(
     windir: Option<&OsStr>,
@@ -404,34 +405,31 @@ pub(crate) fn build_font_definitions_with_roots(
         FontLoadResult::Loaded(_)
     );
 
-    // Load at most 1 system CJK fallback: prefer compact TTF (`malgun.ttf` / `DroidSansFallback`)
-    // first, and only consider heavy ~10–20 MB `.ttc` collections when `!potato_hardware`.
-    let mut cjk_candidates = vec![win_fonts_dir.join("malgun.ttf")];
+    // Load exactly one CJK fallback and prefer Simplified-Chinese fonts first.
+    // Previously Japanese fonts were selected before Microsoft YaHei, and low-spec mode
+    // skipped all large CJK collections, leaving Chinese UI strings without glyphs.
+    let mut cjk_candidates = vec![
+        win_fonts_dir.join("msyh.ttc"),
+        win_fonts_dir.join("simhei.ttf"),
+        win_fonts_dir.join("simsun.ttc"),
+        win_fonts_dir.join("Deng.ttf"),
+        win_fonts_dir.join("malgun.ttf"),
+    ];
     if include_unix_paths {
-        cjk_candidates.push(PathBuf::from(
-            "/usr/share/fonts/truetype/droid/DroidSansFallbackFull.ttf",
-        ));
-    }
-    if !potato_hardware {
         cjk_candidates.extend([
-            win_fonts_dir.join("msgothic.ttc"),
-            win_fonts_dir.join("YuGothR.ttc"),
-            win_fonts_dir.join("msyh.ttc"),
-            win_fonts_dir.join("simsun.ttc"),
+            PathBuf::from("/usr/share/fonts/opentype/noto/NotoSansCJKsc-Regular.otf"),
+            PathBuf::from("/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc"),
+            PathBuf::from("/usr/share/fonts/noto-cjk/NotoSansCJK-Regular.ttc"),
+            PathBuf::from("/usr/share/fonts/truetype/noto/NotoSansCJK-Regular.ttc"),
+            PathBuf::from("/usr/share/fonts/truetype/droid/DroidSansFallbackFull.ttf"),
         ]);
-        if include_unix_paths {
-            cjk_candidates.extend([
-                PathBuf::from("/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc"),
-                PathBuf::from("/usr/share/fonts/noto-cjk/NotoSansCJK-Regular.ttc"),
-                PathBuf::from("/usr/share/fonts/truetype/noto/NotoSansCJK-Regular.ttc"),
-            ]);
-        }
     }
-    let cjk_max_bytes = if potato_hardware {
-        Some(POTATO_MAX_CJK_FONT_BYTES)
-    } else {
-        None
-    };
+    // Japanese fonts are secondary fallbacks for systems without a Chinese font.
+    cjk_candidates.extend([
+        win_fonts_dir.join("YuGothR.ttc"),
+        win_fonts_dir.join("msgothic.ttc"),
+    ]);
+    let cjk_max_bytes = Some(POTATO_MAX_CJK_FONT_BYTES);
     let has_cjk = matches!(
         try_insert_font_candidates(&mut defs, "ui_cjk", &cjk_candidates, cjk_max_bytes, None),
         FontLoadResult::Loaded(_)
@@ -624,7 +622,7 @@ mod tests {
     }
 
     #[test]
-    fn font_fallback_supports_tiny10_symbols_emojis_and_potato_cjk_gate() {
+    fn font_fallback_supports_tiny10_symbols_emojis_and_cjk_on_low_spec() {
         let tmp = std::env::temp_dir().join(format!(
             "motly_font_fallback_test_{}_{}",
             std::process::id(),
@@ -640,7 +638,7 @@ mod tests {
         std::fs::write(tmp.join("seguisym.ttf"), b"FAKE_SEGUISYM").unwrap();
         std::fs::write(tmp.join("msgothic.ttc"), b"FAKE_MSGOTHIC_TTC").unwrap();
 
-        // 1. Potato hardware: skips heavy `.ttc` CJK, keeps tahoma + seguisym + built-in emoji/icons.
+        // 1. Low-spec hardware still loads one available CJK font.
         let potato_defs = build_font_definitions_with_roots(&tmp, false, true);
         assert!(potato_defs.font_data.contains_key("ui_regular"));
         assert!(potato_defs.font_data.contains_key("ui_semibold"));
@@ -650,8 +648,8 @@ mod tests {
         );
         assert!(potato_defs.font_data.contains_key("ui_symbols"));
         assert!(
-            !potato_defs.font_data.contains_key("ui_cjk"),
-            "heavy .ttc must be skipped on potato hardware"
+            potato_defs.font_data.contains_key("ui_cjk"),
+            "Chinese fallback must remain enabled on low-spec hardware"
         );
         assert!(potato_defs.font_data.contains_key("emoji-icon-font"));
         assert!(potato_defs.font_data.contains_key("NotoEmoji-Regular"));
@@ -665,7 +663,7 @@ mod tests {
             assert!(chain.contains(&"NotoEmoji-Regular".to_string()));
         }
 
-        // 2. Non-potato hardware: loads msgothic.ttc into ui_cjk and appends before emoji fonts.
+        // 2. Normal hardware also loads the CJK fallback into the font family chain.
         let desktop_defs = build_font_definitions_with_roots(&tmp, false, false);
         assert!(desktop_defs.font_data.contains_key("ui_cjk"));
         let prop_chain = desktop_defs
@@ -674,7 +672,7 @@ mod tests {
             .expect("proportional chain");
         assert!(prop_chain.contains(&"ui_cjk".to_string()));
 
-        // 3. When compact malgun.ttf is present, it is preferred over msgothic.ttc even on potato PCs.
+        // 3. Compact Korean font remains a fallback when no Chinese font is installed.
         std::fs::write(tmp.join("malgun.ttf"), b"FAKE_MALGUN_COMPACT").unwrap();
         let malgun_defs = build_font_definitions_with_roots(&tmp, false, true);
         assert_eq!(
