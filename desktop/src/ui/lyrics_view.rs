@@ -15,8 +15,8 @@ use egui::{
 use crate::api::lyrics::{active_lyric_index, LyricLine, LyricsPayload};
 use crate::i18n::{tr, Language};
 use crate::ui::theme::{
-    anim_bool, bold, ease_out_cubic, format_duration_secs, regular, semibold, ERROR_RED, TEXT_MUTED,
-    TEXT_PRIMARY, TEXT_SECONDARY,
+    anim_bool, bold, ease_out_cubic, format_duration_secs, regular, semibold, ERROR_RED, text_muted,
+    text_primary, text_secondary,
 };
 use crate::ui::widgets::{paint_spinner, pill_button};
 
@@ -92,7 +92,7 @@ pub fn render_lyrics_pane(
                 ui.label(
                     egui::RichText::new(s.lyrics_loading)
                         .font(regular(13.5))
-                        .color(TEXT_SECONDARY),
+                        .color(text_secondary()),
                 );
             });
         }
@@ -102,7 +102,7 @@ pub fn render_lyrics_pane(
                 ui.label(
                     egui::RichText::new(s.lyrics_empty_title)
                         .font(semibold(16.0))
-                        .color(TEXT_PRIMARY),
+                        .color(text_primary()),
                 );
                 ui.add_space(6.0);
                 ui.label(
@@ -123,14 +123,14 @@ pub fn render_lyrics_pane(
                     ui.label(
                         egui::RichText::new(s.lyrics_empty_title)
                             .font(semibold(16.0))
-                            .color(TEXT_PRIMARY),
+                            .color(text_primary()),
                     );
                     ui.add_space(6.0);
                     ui.add(
                         egui::Label::new(
                             egui::RichText::new(s.lyrics_empty_sub)
                                 .font(regular(13.0))
-                                .color(TEXT_SECONDARY),
+                                .color(text_secondary()),
                         )
                         .wrap(),
                     );
@@ -144,7 +144,7 @@ pub fn render_lyrics_pane(
                     ui.label(
                         egui::RichText::new(s.lyrics_instrumental)
                             .font(semibold(15.5))
-                            .color(TEXT_PRIMARY),
+                            .color(text_primary()),
                     );
                 });
             }
@@ -216,7 +216,7 @@ fn render_plain_lines(ui: &mut Ui, track_id: u64, lines: &[String]) {
                     egui::Label::new(
                         egui::RichText::new(line)
                             .font(regular(15.0))
-                            .color(TEXT_PRIMARY),
+                            .color(text_primary()),
                     )
                     .wrap(),
                 );
@@ -319,9 +319,9 @@ fn render_synced_lines(
                 let base_fg = if is_active {
                     Color32::WHITE
                 } else if is_past {
-                    TEXT_MUTED
+                    text_muted()
                 } else {
-                    TEXT_SECONDARY
+                    text_secondary()
                 };
 
                 let frame_resp = egui::Frame::NONE
