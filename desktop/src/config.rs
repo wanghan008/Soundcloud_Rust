@@ -241,8 +241,31 @@ impl Default for AppConfig {
 
 /// Validates and canonicalizes a persisted OAuth gateway host against our strict allowlist
 /// so `x-session-id` credentials can never be steered to an untrusted third-party host.
+fn compiled_oauth_gateway_origin() -> Option<String> {
+    let raw = option_env!("SOUNDCLOUD_RUST_OAUTH_GATEWAY").unwrap_or("https://motlysuana.org");
+    let url = reqwest::Url::parse(raw).ok()?;
+    if url.scheme() != "https"
+        || url.host_str().is_none()
+        || url.path() != "/"
+        || url.query().is_some()
+        || url.fragment().is_some()
+        || !url.username().is_empty()
+        || url.password().is_some()
+    {
+        return None;
+    }
+    Some(url.origin().ascii_serialization().trim_end_matches('/').to_ascii_lowercase())
+}
+
+/// Validates and canonicalizes the compiled gateway plus the legacy fallback hosts.
+/// Session IDs are only sent to one of these explicitly trusted HTTPS origins.
 pub fn normalize_oauth_api_host(raw: &str) -> Option<String> {
     let trimmed = raw.trim().trim_end_matches('/').to_ascii_lowercase();
+    if let Some(configured) = compiled_oauth_gateway_origin() {
+        if trimmed == configured {
+            return Some(configured);
+        }
+    }
     match trimmed.as_str() {
         "https://motlysuana.org" => Some("https://motlysuana.org".to_string()),
         "https://api.scdinternal.site" => Some("https://api.scdinternal.site".to_string()),
@@ -680,6 +703,11 @@ mod tests {
 
     #[test]
     fn normalize_oauth_api_host_allows_only_known_gateways() {
+        let compiled = option_env!("SOUNDCLOUD_RUST_OAUTH_GATEWAY").unwrap_or("https://motlysuana.org");
+        assert_eq!(
+            normalize_oauth_api_host(compiled).as_deref(),
+            Some(compiled.trim_end_matches('/'))
+        );
         assert_eq!(
             normalize_oauth_api_host("  https://motlysuana.org/  ").as_deref(),
             Some("https://motlysuana.org")
