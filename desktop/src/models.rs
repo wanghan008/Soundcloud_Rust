@@ -124,6 +124,7 @@ pub enum SettingsTab {
     Appearance,
     Storage,
     Account,
+    Network,
     About,
 }
 
@@ -211,6 +212,7 @@ impl StreamQuality {
 /// Asynchronous events emitted from background tasks to the UI thread.
 #[derive(Debug)]
 pub enum AppEvent {
+    ProxyTestResult(String),
     AuthVerified {
         user: User,
         client_id: Option<String>,
