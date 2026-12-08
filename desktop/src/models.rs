@@ -124,6 +124,7 @@ pub enum SettingsTab {
     Appearance,
     Storage,
     Account,
+    Network,
     About,
 }
 
@@ -310,6 +311,7 @@ pub enum AppEvent {
     // [opt-05]
     OutputDevicesLoaded(Vec<String>),
     BrowserCookieImported(Result<String, String>),
+    ProxyTestResult(String),
     // [ytm-search] Background Up Next radio prefill after a single-track search click.
     SearchRadioPrefilled {
         seed_id: u64,
