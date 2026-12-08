@@ -250,7 +250,7 @@ impl MotlyApp {
         eq_params.set(config.eq_enabled, &config.eq_gains, config.eq_no_clip);
         eq_params.dsp().apply_config(&config); // [audio]
 
-        let client = SoundCloudClient::new(config.oauth_token.clone(), config.client_id.clone())
+        let client = SoundCloudClient::new_with_proxy(config.oauth_token.clone(), config.client_id.clone(), config.network_proxy_mode, &config.network_proxy_url)
             .expect("HTTP client creation");
         if let Some(ref sid) = config.oauth_session_id {
             let host = config.oauth_api_host.clone();
