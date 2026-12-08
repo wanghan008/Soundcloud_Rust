@@ -16,7 +16,7 @@ use crate::audio::eq::{
     save_custom_preset, BANDS, BAND_LABELS, MAX_DB, MAX_PRESET_NAME_CHARS, PRESETS,
 };
 use crate::audio::{SleepMode, SleepStatus, SLEEP_PRESETS_MIN};
-use crate::config::{AccentMode, AppConfig, BackdropStyle};
+use crate::config::{AccentMode, AppConfig, BackdropStyle, NetworkProxyMode};
 use crate::i18n::{
     brightness_label, cache_folder_label, cache_used_label, eq_preset_label, playback_speed_label,
     sleep_preset_min_label, sleep_status_banner, smart_crossfade_label, tr, Language,
@@ -52,6 +52,8 @@ pub struct SettingsViewProps<'a> {
     pub time: f64,
     // [audio]
     pub sleep_status: Option<SleepStatus>,
+    pub network_test_busy: bool,
+    pub network_test_result: Option<&'a str>,
 }
 
 #[derive(Default)]
@@ -79,6 +81,7 @@ pub struct SettingsAction {
     pub set_sleep_timer: Option<Option<SleepMode>>,
     // [smart-radio]
     pub reset_taste_profile: bool,
+    pub test_proxy: bool,
 }
 
 pub fn render_settings_view(ui: &mut Ui, props: SettingsViewProps<'_>) -> SettingsAction {
@@ -122,6 +125,7 @@ pub fn render_settings_view(ui: &mut Ui, props: SettingsViewProps<'_>) -> Settin
             (SettingsTab::Appearance, s.tab_appearance),
             (SettingsTab::Storage, s.tab_storage),
             (SettingsTab::Account, s.tab_account),
+            (SettingsTab::Network, "网络 / Network"),
             (SettingsTab::About, s.tab_about),
         ];
         for (tab, label) in tabs {
@@ -185,7 +189,7 @@ pub fn render_settings_view(ui: &mut Ui, props: SettingsViewProps<'_>) -> Settin
                     props.accent,
                     props.time,
                 ),
-                SettingsTab::About => render_about_tab(
+                SettingsTab::Network => render_network_tab(\n                    ui,\n                    &mut action,\n                    props.config,\n                    props.network_test_busy,\n                    props.network_test_result,\n                    props.accent,\n                ),\n                SettingsTab::About => render_about_tab(
                     ui,
                     props.config.language,
                     props.cfg_path,
@@ -1653,6 +1657,89 @@ fn render_account_tab(
             });
         });
     });
+}
+
+fn render_network_tab(
+    ui: &mut Ui,
+    action: &mut SettingsAction,
+    config: &mut AppConfig,
+    test_busy: bool,
+    test_result: Option<&str>,
+    accent: Color32,
+) {
+    section_card(
+        ui,
+        "网络代理 / Network Proxy",
+        "统一管理登录、搜索、封面、歌词和音乐流的网络连接",
+        |ui| {
+            ui.label(egui::RichText::new("代理模式").font(semibold(13.5)).color(TEXT_PRIMARY));
+            ui.add_space(6.0);
+            ui.horizontal_wrapped(|ui| {
+                for (mode, label) in [
+                    (NetworkProxyMode::System, "自动读取系统代理"),
+                    (NetworkProxyMode::Manual, "手动代理"),
+                    (NetworkProxyMode::Direct, "直连"),
+                ] {
+                    if chip_toggle(ui, label, config.network_proxy_mode == mode, accent).clicked()
+                        && config.network_proxy_mode != mode
+                    {
+                        config.network_proxy_mode = mode;
+                        action.config_changed = true;
+                    }
+                }
+            });
+
+            if config.network_proxy_mode == NetworkProxyMode::Manual {
+                ui.add_space(12.0);
+                ui.label(egui::RichText::new("代理地址").font(semibold(13.0)).color(TEXT_PRIMARY));
+                let response = ui.add(
+                    egui::TextEdit::singleline(&mut config.network_proxy_url)
+                        .hint_text("http://127.0.0.1:7897")
+                        .desired_width(ui.available_width()),
+                );
+                if response.changed() {
+                    action.config_changed = true;
+                }
+                ui.add_space(5.0);
+                ui.label(
+                    egui::RichText::new("支持 HTTP、HTTPS 和 SOCKS5，例如 socks5://127.0.0.1:7897")
+                        .font(regular(11.5))
+                        .color(TEXT_SECONDARY),
+                );
+            } else if config.network_proxy_mode == NetworkProxyMode::System {
+                ui.add_space(8.0);
+                ui.label(
+                    egui::RichText::new("使用 Windows / macOS 系统代理，并读取 HTTP_PROXY、HTTPS_PROXY、ALL_PROXY 环境变量。")
+                        .font(regular(12.0))
+                        .color(TEXT_SECONDARY),
+                );
+            } else {
+                ui.add_space(8.0);
+                ui.label(
+                    egui::RichText::new("关闭系统代理和环境变量代理，所有请求直接连接。")
+                        .font(regular(12.0))
+                        .color(TEXT_SECONDARY),
+                );
+            }
+
+            ui.add_space(14.0);
+            if ui.add_enabled(!test_busy, egui::Button::new(if test_busy { "正在测试连接…" } else { "测试 SoundCloud 连接" })).clicked() {
+                action.test_proxy = true;
+            }
+            if let Some(result) = test_result {
+                ui.add_space(8.0);
+                ui.label(egui::RichText::new(result).font(regular(12.0)).color(
+                    if result.starts_with("连接成功") { GREEN_GO } else { TEXT_SECONDARY }
+                ));
+            }
+            ui.add_space(8.0);
+            ui.label(
+                egui::RichText::new("代理设置会立即保存；更改代理模式或地址后，需要重启播放器才能应用到所有网络请求。连接测试会使用当前选择的配置。")
+                    .font(regular(11.5))
+                    .color(TEXT_MUTED),
+            );
+        },
+    );
 }
 
 fn render_about_tab(
