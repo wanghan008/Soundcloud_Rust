@@ -16,7 +16,7 @@ use crate::audio::eq::{
     save_custom_preset, BANDS, BAND_LABELS, MAX_DB, MAX_PRESET_NAME_CHARS, PRESETS,
 };
 use crate::audio::{SleepMode, SleepStatus, SLEEP_PRESETS_MIN};
-use crate::config::{AccentMode, AppConfig, BackdropStyle};
+use crate::config::{AccentMode, AppConfig, BackdropStyle, NetworkProxyMode};
 use crate::i18n::{
     brightness_label, cache_folder_label, cache_used_label, eq_preset_label, playback_speed_label,
     sleep_preset_min_label, sleep_status_banner, smart_crossfade_label, tr, Language,
@@ -122,6 +122,7 @@ pub fn render_settings_view(ui: &mut Ui, props: SettingsViewProps<'_>) -> Settin
             (SettingsTab::Appearance, s.tab_appearance),
             (SettingsTab::Storage, s.tab_storage),
             (SettingsTab::Account, s.tab_account),
+            (SettingsTab::Network, "网络代理"),
             (SettingsTab::About, s.tab_about),
         ];
         for (tab, label) in tabs {
@@ -185,6 +186,7 @@ pub fn render_settings_view(ui: &mut Ui, props: SettingsViewProps<'_>) -> Settin
                     props.accent,
                     props.time,
                 ),
+                SettingsTab::Network => render_network_tab(ui, &mut action, props.config, props.accent),
                 SettingsTab::About => render_about_tab(
                     ui,
                     props.config.language,
@@ -1685,6 +1687,41 @@ fn render_account_tab(
                 }
             });
         });
+    });
+}
+
+fn render_network_tab(ui: &mut Ui, action: &mut SettingsAction, config: &mut AppConfig, accent: Color32) {
+    section_card(ui, "网络代理设置", "统一配置登录、搜索、封面、歌词和音乐流的网络连接", |ui| {
+        ui.label(egui::RichText::new("代理模式").font(semibold(13.5)).color(TEXT_PRIMARY));
+        ui.add_space(6.0);
+        ui.horizontal_wrapped(|ui| {
+            for (mode, label) in [
+                (NetworkProxyMode::System, "系统代理"),
+                (NetworkProxyMode::Manual, "手动代理"),
+                (NetworkProxyMode::Direct, "直连"),
+            ] {
+                if chip_toggle(ui, label, config.network_proxy_mode == mode, accent).clicked()
+                    && config.network_proxy_mode != mode {
+                    config.network_proxy_mode = mode;
+                    action.config_changed = true;
+                }
+            }
+        });
+        if config.network_proxy_mode == NetworkProxyMode::Manual {
+            ui.add_space(10.0);
+            ui.label("代理地址");
+            if ui.add(egui::TextEdit::singleline(&mut config.network_proxy_url)
+                .hint_text("http://127.0.0.1:7897")
+                .desired_width(ui.available_width())).changed() {
+                action.config_changed = true;
+            }
+            ui.label(egui::RichText::new("支持 HTTP、HTTPS、SOCKS5").font(regular(11.5)).color(TEXT_SECONDARY));
+        } else if config.network_proxy_mode == NetworkProxyMode::System {
+            ui.label(egui::RichText::new("自动读取系统代理及 HTTP_PROXY / HTTPS_PROXY / ALL_PROXY 环境变量。")
+                .font(regular(11.5)).color(TEXT_SECONDARY));
+        } else {
+            ui.label(egui::RichText::new("不使用代理，直接连接网络。").font(regular(11.5)).color(TEXT_SECONDARY));
+        }
     });
 }
 
