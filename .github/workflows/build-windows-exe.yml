@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - feat/chinese-ui
+      - fix/clash-proxy-chinese-ui
     paths:
       - ".github/workflows/build-windows-exe.yml"
       - "desktop/**"
@@ -14,7 +15,7 @@ on:
       source_ref:
         description: "Branch, tag, or commit to build"
         required: true
-        default: "feat/chinese-ui"
+        default: "fix/clash-proxy-chinese-ui"
         type: string
 
 permissions:
@@ -54,7 +55,7 @@ jobs:
         working-directory: desktop
         shell: pwsh
         run: |
-          cargo build --release --locked --target x86_64-pc-windows-msvc
+          cargo build --release --target x86_64-pc-windows-msvc
           if ($LASTEXITCODE -ne 0) { throw "Cargo build failed with exit code $LASTEXITCODE" }
 
           $exe = "target/x86_64-pc-windows-msvc/release/motly-scl.exe"
