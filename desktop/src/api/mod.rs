@@ -90,7 +90,16 @@ pub struct SoundCloudClient {
 }
 
 impl SoundCloudClient {
-    pub fn new(oauth_token: Option<String>, client_id: Option<String>) -> Result<Self, String> {\n        Self::new_with_proxy(oauth_token, client_id, NetworkProxyMode::System, \"\")\n    }\n\n    pub fn new_with_proxy(oauth_token: Option<String>, client_id: Option<String>, proxy_mode: NetworkProxyMode, proxy_url: &str) -> Result<Self, String> {
+    pub fn new(oauth_token: Option<String>, client_id: Option<String>) -> Result<Self, String> {
+        Self::new_with_proxy(oauth_token, client_id, NetworkProxyMode::System, "")
+    }
+
+    pub fn new_with_proxy(
+        oauth_token: Option<String>,
+        client_id: Option<String>,
+        proxy_mode: NetworkProxyMode,
+        proxy_url: &str,
+    ) -> Result<Self, String> {
         let mut default_headers = HeaderMap::new();
         default_headers.insert(USER_AGENT, HeaderValue::from_static(SC_USER_AGENT));
         default_headers.insert(
