@@ -144,6 +144,12 @@ pub struct AppConfig {
     pub prefer_hq: bool,
     pub audio_cache_limit_mb: u64,
 
+    // Network & Proxy
+    #[serde(default)]
+    pub network_proxy_mode: NetworkProxyMode,
+    #[serde(default = "default_proxy_url")]
+    pub network_proxy_url: String,
+
     // Audio & Equalizer
     pub output_device: Option<String>,
     #[serde(default = "default_one")]
