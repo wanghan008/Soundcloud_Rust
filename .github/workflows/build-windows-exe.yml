@@ -22,7 +22,7 @@ permissions:
 
 concurrency:
   group: windows-exe-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build-windows:
