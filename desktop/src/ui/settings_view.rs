@@ -189,7 +189,15 @@ pub fn render_settings_view(ui: &mut Ui, props: SettingsViewProps<'_>) -> Settin
                     props.accent,
                     props.time,
                 ),
-                SettingsTab::Network => render_network_tab(\n                    ui,\n                    &mut action,\n                    props.config,\n                    props.network_test_busy,\n                    props.network_test_result,\n                    props.accent,\n                ),\n                SettingsTab::About => render_about_tab(
+                SettingsTab::Network => render_network_tab(
+                    ui,
+                    &mut action,
+                    props.config,
+                    props.network_test_busy,
+                    props.network_test_result,
+                    props.accent,
+                ),
+                SettingsTab::About => render_about_tab(
                     ui,
                     props.config.language,
                     props.cfg_path,
