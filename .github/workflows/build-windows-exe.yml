@@ -6,6 +6,7 @@ on:
       - main
       - feat/chinese-ui
       - feat/playlist-gateway
+      - feat/proxy-from-9887a64
     paths:
       - ".github/workflows/build-windows-exe.yml"
       - "desktop/**"
@@ -15,7 +16,7 @@ on:
       source_ref:
         description: "Branch, tag, or commit to build"
         required: true
-        default: "feat/playlist-gateway"
+        default: "feat/proxy-from-9887a64"
         type: string
 
 permissions:
