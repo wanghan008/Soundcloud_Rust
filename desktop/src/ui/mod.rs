@@ -206,6 +206,8 @@ pub struct MotlyApp {
     // [audio]
     np_pane: NowPlayingPane,
     lyrics_state: LyricsViewState,
+    network_test_busy: bool,
+    network_test_result: Option<String>,
 }
 
 impl MotlyApp {
@@ -248,8 +250,13 @@ impl MotlyApp {
         eq_params.set(config.eq_enabled, &config.eq_gains, config.eq_no_clip);
         eq_params.dsp().apply_config(&config); // [audio]
 
-        let client = SoundCloudClient::new(config.oauth_token.clone(), config.client_id.clone())
-            .expect("HTTP client creation");
+        let client = SoundCloudClient::new_with_proxy(
+            config.oauth_token.clone(),
+            config.client_id.clone(),
+            config.network_proxy_mode,
+            &config.network_proxy_url,
+        )
+        .expect("HTTP client creation");
         if let Some(ref sid) = config.oauth_session_id {
             let host = config.oauth_api_host.clone();
             let sid_owned = sid.clone();
@@ -406,6 +413,8 @@ impl MotlyApp {
             // [audio]
             np_pane: NowPlayingPane::default(),
             lyrics_state: LyricsViewState::default(),
+            network_test_busy: false,
+            network_test_result: None,
         };
 
         // [library] Restore session (paused at saved position), history and offline manifest.
@@ -1598,6 +1607,12 @@ impl MotlyApp {
                         self.show_toast(ctx, ToastKind::Error, msg);
                     }
                 }
+                AppEvent::ProxyTestResult(result) => {
+                    self.network_test_busy = false;
+                    self.network_test_result = Some(result.clone());
+                    let kind = if result.starts_with("连接成功") { ToastKind::Success } else { ToastKind::Error };
+                    self.show_toast(ctx, kind, result);
+                }
                 AppEvent::AudioEnded => {
                     self.discover_on_audio_ended(); // [smart-radio]
                     self.play_next(true);
@@ -2335,6 +2350,8 @@ impl NativeApp for MotlyApp {
                 lyrics: &self.lyrics_state,
                 position_secs: self.drag_seek_secs.unwrap_or(snap.position_secs),
                 sleep_status,
+                network_test_busy: self.network_test_busy,
+                network_test_result: self.network_test_result.as_deref(),
             },
         );
 
@@ -2696,6 +2713,28 @@ impl NativeApp for MotlyApp {
             if headless_config_snapshot(&self.config) != prev_headless_cfg {
                 self.sync_headless();
             }
+        }
+        if st.test_proxy && !self.network_test_busy {
+            self.network_test_busy = true;
+            self.network_test_result = Some("正在测试连接…".to_string());
+            let tx = self.event_tx.clone();
+            let repaint = self.egui_ctx.clone();
+            let mode = self.config.network_proxy_mode;
+            let proxy_url = self.config.network_proxy_url.clone();
+            self.rt.spawn(async move {
+                let result = match crate::api::build_proxy_test_client(mode, &proxy_url) {
+                    Ok(client) => match client.get(crate::api::SC_BASE_URL).send().await {
+                        Ok(response) if response.status().is_success() => {
+                            format!("连接成功：SoundCloud 返回 HTTP {}", response.status())
+                        }
+                        Ok(response) => format!("连接失败：SoundCloud 返回 HTTP {}", response.status()),
+                        Err(error) => format!("连接失败：{error}"),
+                    },
+                    Err(error) => format!("连接失败：{error}"),
+                };
+                let _ = tx.send(AppEvent::ProxyTestResult(result));
+                repaint.request_repaint();
+            });
         }
         if st.reset_taste_profile {
             self.discover_reset_taste(ctx); // [smart-radio]
