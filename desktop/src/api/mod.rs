@@ -21,7 +21,7 @@ use reqwest::{Client, Method, StatusCode};
 use serde::de::DeserializeOwned;
 use tokio::sync::{Mutex, RwLock};
 
-use crate::config::{normalize_oauth_api_host, normalize_oauth_token};
+use crate::config::{normalize_oauth_api_host, normalize_oauth_token, NetworkProxyMode};
 
 pub const SC_BASE_URL: &str = "https://soundcloud.com";
 pub const SC_API_V2: &str = "https://api-v2.soundcloud.com";
@@ -34,6 +34,36 @@ pub const SC_USER_AGENT: &str =
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 
 const CLIENT_ID_MIN_REFRESH: Duration = Duration::from_secs(30);
+
+/// Applies the selected proxy policy to a reqwest builder.
+pub fn configure_http_proxy(
+    builder: reqwest::ClientBuilder,
+    mode: NetworkProxyMode,
+    proxy_url: &str,
+) -> Result<reqwest::ClientBuilder, String> {
+    match mode {
+        NetworkProxyMode::System => Ok(builder),
+        NetworkProxyMode::Direct => Ok(builder.no_proxy()),
+        NetworkProxyMode::Manual => {
+            let raw = proxy_url.trim();
+            if raw.is_empty() { return Err("代理地址不能为空".to_string()); }
+            let parsed = url::Url::parse(raw).map_err(|e| format!("代理地址无效：{e}"))?;
+            if !matches!(parsed.scheme(), "http" | "https" | "socks5") || parsed.host_str().is_none() {
+                return Err("代理地址仅支持 HTTP、HTTPS 或 SOCKS5".to_string());
+            }
+            let proxy = reqwest::Proxy::all(raw).map_err(|e| format!("代理配置无效：{e}"))?;
+            Ok(builder.proxy(proxy))
+        }
+    }
+}
+
+pub fn build_proxy_test_client(mode: NetworkProxyMode, proxy_url: &str) -> Result<Client, String> {
+    configure_http_proxy(Client::builder(), mode, proxy_url)?
+        .connect_timeout(Duration::from_secs(8))
+        .timeout(Duration::from_secs(12))
+        .build()
+        .map_err(|e| format!("创建网络测试客户端失败：{e}"))
+}
 
 /// Resolves the strict OAuth API host list for an active session so credentials from
 /// `motlysuana.org` are never sent to fallback third-party hosts (and vice versa).
@@ -65,6 +95,10 @@ pub struct SoundCloudClient {
 
 impl SoundCloudClient {
     pub fn new(oauth_token: Option<String>, client_id: Option<String>) -> Result<Self, String> {
+        Self::new_with_proxy(oauth_token, client_id, NetworkProxyMode::System, "")
+    }
+
+    pub fn new_with_proxy(oauth_token: Option<String>, client_id: Option<String>, proxy_mode: NetworkProxyMode, proxy_url: &str) -> Result<Self, String> {
         let mut default_headers = HeaderMap::new();
         default_headers.insert(USER_AGENT, HeaderValue::from_static(SC_USER_AGENT));
         default_headers.insert(
@@ -74,7 +108,7 @@ impl SoundCloudClient {
         default_headers.insert(ORIGIN, HeaderValue::from_static(SC_BASE_URL));
         default_headers.insert(REFERER, HeaderValue::from_static("https://soundcloud.com/"));
 
-        let http = Client::builder()
+        let http = configure_http_proxy(Client::builder(), proxy_mode, proxy_url)?
             .default_headers(default_headers)
             .redirect(reqwest::redirect::Policy::limited(10))
             .tcp_nodelay(true)
@@ -90,7 +124,7 @@ impl SoundCloudClient {
         media_headers.insert(USER_AGENT, HeaderValue::from_static(SC_USER_AGENT));
         media_headers.insert(ACCEPT, HeaderValue::from_static("*/*"));
 
-        let media_http = Client::builder()
+        let media_http = configure_http_proxy(Client::builder(), proxy_mode, proxy_url)?
             .default_headers(media_headers.clone())
             .redirect(reqwest::redirect::Policy::limited(10))
             .tcp_nodelay(true)
@@ -100,7 +134,7 @@ impl SoundCloudClient {
             .build()
             .map_err(|e| format!("Failed to build media HTTP client: {e}"))?;
 
-        let no_redirect_http = Client::builder()
+        let no_redirect_http = configure_http_proxy(Client::builder(), proxy_mode, proxy_url)?
             .default_headers(media_headers)
             .redirect(reqwest::redirect::Policy::none())
             .tcp_nodelay(true)
