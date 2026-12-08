@@ -109,6 +109,8 @@ pub struct MainViewProps<'a> {
     pub lyrics: &'a LyricsViewState,
     pub position_secs: f64,
     pub sleep_status: Option<SleepStatus>,
+    pub network_test_busy: bool,
+    pub network_test_result: Option<&'a str>,
 }
 
 #[derive(Default)]
@@ -440,6 +442,8 @@ pub fn render_main_view(ctx: &egui::Context, props: MainViewProps<'_>) -> MainVi
                                 time: props.time,
                                 // [audio]
                                 sleep_status: props.sleep_status,
+                                network_test_busy: props.network_test_busy,
+                                network_test_result: props.network_test_result,
                             },
                         );
                     }
