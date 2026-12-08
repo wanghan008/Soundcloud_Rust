@@ -1734,7 +1734,7 @@ fn render_network_tab(ui: &mut Ui, action: &mut SettingsAction, config: &mut App
                 }
             }
             NetworkProxyMode::Direct => {
-                ui.label(egui::RichText::new("绕过系统和环境代理，直接连接 SoundCloud。").font(regular(12.0)).color(TEXT_SECONDARY));
+                ui.label(egui::RichText::new("绕过系统和环境代理，直接连接 SoundCloud。").font(regular(12.0)).color(text_secondary()));
             }
         }
     });
