@@ -16,7 +16,7 @@ use crate::audio::eq::{
     save_custom_preset, BANDS, BAND_LABELS, MAX_DB, MAX_PRESET_NAME_CHARS, PRESETS,
 };
 use crate::audio::{SleepMode, SleepStatus, SLEEP_PRESETS_MIN};
-use crate::config::{AccentMode, AppConfig, BackdropStyle, ThemeStyle};
+use crate::config::{AccentMode, AppConfig, BackdropStyle, NetworkProxyMode, ThemeStyle};
 use crate::i18n::{
     brightness_label, cache_folder_label, cache_used_label, eq_preset_label, playback_speed_label,
     sleep_preset_min_label, sleep_status_banner, smart_crossfade_label, tr, Language,
@@ -122,6 +122,7 @@ pub fn render_settings_view(ui: &mut Ui, props: SettingsViewProps<'_>) -> Settin
             (SettingsTab::Appearance, s.tab_appearance),
             (SettingsTab::Storage, s.tab_storage),
             (SettingsTab::Account, s.tab_account),
+            (SettingsTab::Network, "网络代理"),
             (SettingsTab::About, s.tab_about),
         ];
         for (tab, label) in tabs {
@@ -185,6 +186,7 @@ pub fn render_settings_view(ui: &mut Ui, props: SettingsViewProps<'_>) -> Settin
                     props.accent,
                     props.time,
                 ),
+                SettingsTab::Network => render_network_tab(ui, &mut action, props.config, props.accent),
                 SettingsTab::About => render_about_tab(
                     ui,
                     props.config.language,
@@ -1699,6 +1701,42 @@ fn render_account_tab(
                 }
             });
         });
+    });
+}
+
+
+fn render_network_tab(ui: &mut Ui, action: &mut SettingsAction, config: &mut AppConfig, accent: Color32) {
+    section_card(ui, "网络代理", "统一配置 SoundCloud 登录、搜索、媒体与重定向请求", |ui| {
+        ui.label(egui::RichText::new("代理模式").font(semibold(13.5)).color(TEXT_PRIMARY));
+        ui.horizontal_wrapped(|ui| {
+            for (mode, label) in [
+                (NetworkProxyMode::System, "自动代理"),
+                (NetworkProxyMode::Manual, "手动代理"),
+                (NetworkProxyMode::Direct, "直连模式"),
+            ] {
+                if chip_toggle(ui, label, config.network_proxy_mode == mode, accent).clicked()
+                    && config.network_proxy_mode != mode {
+                    config.network_proxy_mode = mode;
+                    action.config_changed = true;
+                }
+            }
+        });
+        match config.network_proxy_mode {
+            NetworkProxyMode::System => {
+                ui.label(egui::RichText::new("使用 Windows / macOS 系统代理及 HTTP_PROXY、HTTPS_PROXY、ALL_PROXY 环境变量。").font(regular(12.0)).color(TEXT_SECONDARY));
+            }
+            NetworkProxyMode::Manual => {
+                ui.add_space(8.0);
+                ui.label("代理地址（HTTP / HTTPS / SOCKS5）");
+                if ui.add(egui::TextEdit::singleline(&mut config.network_proxy_url)
+                    .hint_text("http://127.0.0.1:7897").desired_width(ui.available_width())).changed() {
+                    action.config_changed = true;
+                }
+            }
+            NetworkProxyMode::Direct => {
+                ui.label(egui::RichText::new("绕过系统和环境代理，直接连接 SoundCloud。").font(regular(12.0)).color(TEXT_SECONDARY));
+            }
+        }
     });
 }
 
