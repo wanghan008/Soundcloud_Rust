@@ -564,6 +564,28 @@ pub async fn read_html_head_bounded(mut resp: reqwest::Response, max_bytes: usiz
 mod tests {
     use super::*;
 
+
+    #[test]
+    fn proxy_modes_accept_system_direct_http_and_socks5() {
+        assert!(configure_http_proxy(Client::builder(), NetworkProxyMode::System, "").is_ok());
+        assert!(configure_http_proxy(Client::builder(), NetworkProxyMode::Direct, "").is_ok());
+        assert!(configure_http_proxy(
+            Client::builder(),
+            NetworkProxyMode::Manual,
+            "http://127.0.0.1:7897",
+        ).is_ok());
+        assert!(configure_http_proxy(
+            Client::builder(),
+            NetworkProxyMode::Manual,
+            "socks5://127.0.0.1:7890",
+        ).is_ok());
+        assert!(configure_http_proxy(
+            Client::builder(),
+            NetworkProxyMode::Manual,
+            "ftp://127.0.0.1:21",
+        ).is_err());
+    }
+
     #[test]
     fn append_client_id_preserves_existing_query_and_avoids_duplication() {
         assert_eq!(
