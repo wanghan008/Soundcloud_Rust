@@ -123,6 +123,20 @@ fn default_frameless() -> bool {
     cfg!(target_os = "windows")
 }
 
+/// Network proxy mode used by every application HTTP client.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum NetworkProxyMode {
+    #[default]
+    System,
+    Manual,
+    Direct,
+}
+
+fn default_proxy_url() -> String {
+    "http://127.0.0.1:7897".to_string()
+}
+
 /// Persistent application settings stored in `config.json`.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default)]
@@ -136,6 +150,12 @@ pub struct AppConfig {
     pub volume: f32,
     pub prefer_hq: bool,
     pub audio_cache_limit_mb: u64,
+
+    // 网络代理
+    #[serde(default)]
+    pub network_proxy_mode: NetworkProxyMode,
+    #[serde(default = "default_proxy_url")]
+    pub network_proxy_url: String,
 
     // Audio & Equalizer
     pub output_device: Option<String>,
@@ -208,6 +228,8 @@ impl Default for AppConfig {
             volume: DEFAULT_VOLUME,
             prefer_hq: true,
             audio_cache_limit_mb: DEFAULT_CACHE_LIMIT_MB,
+            network_proxy_mode: NetworkProxyMode::System,
+            network_proxy_url: default_proxy_url(),
             output_device: None,
             playback_speed: 1.0,
             eq_enabled: false,
