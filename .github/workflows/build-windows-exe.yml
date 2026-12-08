@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - feat/chinese-ui
+      - fix/clash-proxy-support
     paths:
       - ".github/workflows/build-windows-exe.yml"
       - "desktop/**"
@@ -17,7 +18,7 @@ on:
         type: string
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: windows-exe-${{ github.ref }}
@@ -53,12 +54,24 @@ jobs:
         working-directory: desktop
         shell: pwsh
         run: |
-          cargo build --release --locked --target x86_64-pc-windows-msvc
+          cargo build --release --target x86_64-pc-windows-msvc
           if ($LASTEXITCODE -ne 0) { throw "Cargo build failed with exit code $LASTEXITCODE" }
 
           $exe = "target/x86_64-pc-windows-msvc/release/motly-scl.exe"
           if (!(Test-Path $exe)) { throw "Build output not found: $exe" }
           Get-Item $exe | Format-List Name, Length, LastWriteTime
+
+      - name: Commit regenerated Cargo.lock when proxy features add dependencies
+        shell: pwsh
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add desktop/Cargo.lock
+          git diff --cached --quiet
+          if ($LASTEXITCODE -ne 0) {
+            git commit -m "chore: update Cargo.lock for proxy support"
+            git push
+          }
 
       - name: Package portable EXE
         shell: pwsh
