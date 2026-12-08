@@ -124,6 +124,7 @@ pub enum SettingsTab {
     Appearance,
     Storage,
     Account,
+    Network,
     About,
 }
 
