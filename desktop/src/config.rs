@@ -113,6 +113,23 @@ fn default_frameless() -> bool {
     cfg!(target_os = "windows")
 }
 
+fn default_proxy_url() -> String {
+    "http://127.0.0.1:7897".to_string()
+}
+
+/// Network proxy mode used by every application HTTP client.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum NetworkProxyMode {
+    /// Use Windows/macOS system proxy settings and standard proxy environment variables.
+    #[default]
+    System,
+    /// Use the explicitly configured HTTP, HTTPS, or SOCKS5 proxy URL.
+    Manual,
+    /// Ignore system and environment proxy settings.
+    Direct,
+}
+
 /// Persistent application settings stored in `config.json`.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default)]
@@ -195,6 +212,8 @@ impl Default for AppConfig {
             volume: DEFAULT_VOLUME,
             prefer_hq: true,
             audio_cache_limit_mb: DEFAULT_CACHE_LIMIT_MB,
+            network_proxy_mode: NetworkProxyMode::System,
+            network_proxy_url: default_proxy_url(),
             output_device: None,
             playback_speed: 1.0,
             eq_enabled: false,
