@@ -1707,7 +1707,7 @@ fn render_account_tab(
 
 fn render_network_tab(ui: &mut Ui, action: &mut SettingsAction, config: &mut AppConfig, accent: Color32) {
     section_card(ui, "网络代理", "统一配置 SoundCloud 登录、搜索、媒体与重定向请求", |ui| {
-        ui.label(egui::RichText::new("代理模式").font(semibold(13.5)).color(TEXT_PRIMARY));
+        ui.label(egui::RichText::new("代理模式").font(semibold(13.5)).color(text_primary()));
         ui.horizontal_wrapped(|ui| {
             for (mode, label) in [
                 (NetworkProxyMode::System, "自动代理"),
@@ -1723,7 +1723,7 @@ fn render_network_tab(ui: &mut Ui, action: &mut SettingsAction, config: &mut App
         });
         match config.network_proxy_mode {
             NetworkProxyMode::System => {
-                ui.label(egui::RichText::new("使用 Windows / macOS 系统代理及 HTTP_PROXY、HTTPS_PROXY、ALL_PROXY 环境变量。").font(regular(12.0)).color(TEXT_SECONDARY));
+                ui.label(egui::RichText::new("使用 Windows / macOS 系统代理及 HTTP_PROXY、HTTPS_PROXY、ALL_PROXY 环境变量。").font(regular(12.0)).color(text_secondary()));
             }
             NetworkProxyMode::Manual => {
                 ui.add_space(8.0);
