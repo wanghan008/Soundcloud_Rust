@@ -22,7 +22,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: windows-exe-\${{ github.ref }}
+  group: windows-exe-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -34,12 +34,12 @@ jobs:
       - name: Checkout source
         uses: actions/checkout@v7
         with:
-          ref: \${{ github.event_name == 'push' && github.ref_name == 'main' && 'feat/chinese-ui' || github.event.inputs.source_ref || github.ref }}
+          ref: ${{ github.event_name == 'push' && github.ref_name == 'main' && 'feat/chinese-ui' || github.event.inputs.source_ref || github.ref }}
 
       - name: Configure MSVC and Windows SDK
         shell: pwsh
         run: |
-          $vswhere = "\${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
           if (!(Test-Path $vswhere)) { throw "vswhere.exe not found: $vswhere" }
 
           $vsPath = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
@@ -48,7 +48,7 @@ jobs:
           $devCmd = Join-Path $vsPath "Common7\Tools\VsDevCmd.bat"
           if (!(Test-Path $devCmd)) { throw "VsDevCmd.bat not found: $devCmd" }
 
-          $envLines = & cmd.exe /s /c "\`"$devCmd\`" -arch=x64 -host_arch=x64 >nul && set"
+          $envLines = & cmd.exe /s /c "`"$devCmd`" -arch=x64 -host_arch=x64 >nul && set"
           if ($LASTEXITCODE -ne 0) { throw "VsDevCmd.bat failed with exit code $LASTEXITCODE" }
 
           foreach ($line in $envLines) {
@@ -74,7 +74,7 @@ jobs:
         working-directory: desktop
         shell: pwsh
         env:
-          SOUNDCLOUD_RUST_OAUTH_GATEWAY: \${{ vars.SOUNDCLOUD_RUST_OAUTH_GATEWAY || 'https://motlysuana.org' }}
+          SOUNDCLOUD_RUST_OAUTH_GATEWAY: ${{ vars.SOUNDCLOUD_RUST_OAUTH_GATEWAY || 'https://motlysuana.org' }}
         run: |
           cargo build --release --locked --target x86_64-pc-windows-msvc
           if ($LASTEXITCODE -ne 0) { throw "Cargo build failed with exit code $LASTEXITCODE" }
