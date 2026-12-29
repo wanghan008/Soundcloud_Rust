@@ -250,6 +250,11 @@ pub async fn scrape_client_id(client: &Client) -> Result<String, String> {
         );
     }
 
+    if status == reqwest::StatusCode::FORBIDDEN {
+        sc_diag!("WARN", "SoundCloud homepage returned HTTP 403; current network exit may be blocked");
+        return Err("SoundCloud 拒绝了当前网络出口（HTTP 403）。请尝试切换代理节点后重试。".to_string());
+    }
+
     if let Some(cid) = extract_client_id_from_hydration(&html) {
         sc_diag!("INFO", "SoundCloud client_id extracted from homepage hydration");
         return Ok(cid);
