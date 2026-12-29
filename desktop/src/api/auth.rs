@@ -157,11 +157,18 @@ pub fn extract_client_id_from_hydration(html: &str) -> Option<String> {
 fn extract_asset_script_urls(html: &str) -> Vec<String> {
     static RE: OnceLock<Regex> = OnceLock::new();
     let re = RE.get_or_init(|| {
-        Regex::new(r#"src="(https://a-v2\.sndcdn\.com/assets/[^"]+\.js)""#)
+        Regex::new(r#"src\s*=\s*["']((?:https?:)?//a-v2\.sndcdn\.com/assets/[^"']+\.js(?:\?[^"']*)?)["']"#)
             .expect("valid asset script URL regex")
     });
     re.captures_iter(html)
-        .filter_map(|cap| cap.get(1).map(|m| m.as_str().to_string()))
+        .filter_map(|cap| cap.get(1).map(|m| {
+            let url = m.as_str();
+            if url.starts_with("//") {
+                format!("https:{url}")
+            } else {
+                url.to_string()
+            }
+        }))
         .collect()
 }
 
@@ -337,6 +344,14 @@ mod tests {
             vec![
                 "https://a-v2.sndcdn.com/assets/0-abc123.js",
                 "https://a-v2.sndcdn.com/assets/49-def456.js",
+            ]
+        );
+        let mixed_html = r#"<script src='//a-v2.sndcdn.com/assets/50-next.js'></script><script src = "https://a-v2.sndcdn.com/assets/51-next.js"></script>"#;
+        assert_eq!(
+            extract_asset_script_urls(mixed_html),
+            vec![
+                "https://a-v2.sndcdn.com/assets/50-next.js",
+                "https://a-v2.sndcdn.com/assets/51-next.js",
             ]
         );
     }
