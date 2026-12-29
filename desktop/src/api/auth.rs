@@ -244,9 +244,10 @@ pub async fn scrape_client_id(client: &Client) -> Result<String, String> {
     );
 
     let scripts = extract_asset_script_urls(&html);
+    let scripts_found = scripts.len();
     tracing::info!(
         "SoundCloud homepage JavaScript asset URLs found: {}",
-        scripts.len()
+        scripts_found
     );
     if scripts.is_empty() {
         tracing::warn!(
@@ -324,7 +325,7 @@ pub async fn scrape_client_id(client: &Client) -> Result<String, String> {
 
     tracing::error!(
         "SoundCloud client_id extraction failed: hydration unavailable; JS assets found/attempted={}/{}",
-        scripts.len(),
+        scripts_found,
         attempted
     );
     Err("Could not extract SoundCloud client_id from homepage".to_string())
