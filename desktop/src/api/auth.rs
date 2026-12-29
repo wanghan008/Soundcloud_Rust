@@ -178,33 +178,155 @@ pub fn extract_client_id_from_js(js: &str) -> Option<String> {
 }
 
 pub async fn scrape_client_id(client: &Client) -> Result<String, String> {
-    let html = client
+    tracing::info!("SoundCloud client_id: requesting homepage");
+
+    let response = client
         .get(SC_BASE_URL)
         .send()
         .await
-        .map_err(|e| format!("Failed to reach soundcloud.com: {e}"))?
-        .text()
-        .await
-        .map_err(|e| format!("Failed to read soundcloud.com body: {e}"))?;
+        .map_err(|e| {
+            tracing::error!("SoundCloud homepage request failed (network/proxy): {e}");
+            format!("Failed to reach soundcloud.com: {e}")
+        })?;
+
+    let status = response.status();
+    let content_type = response
+        .headers()
+        .get(reqwest::header::CONTENT_TYPE)
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("unknown")
+        .to_string();
+    tracing::info!(
+        "SoundCloud homepage response: status={}, content_type={}",
+        status,
+        content_type
+    );
+
+    let html = response.text().await.map_err(|e| {
+        tracing::error!("Failed to read SoundCloud homepage body: {e}");
+        format!("Failed to read soundcloud.com body: {e}")
+    })?;
+
+    let lower_html = html.to_ascii_lowercase();
+    let looks_like_block_page = lower_html.contains("cf-chl-")
+        || lower_html.contains("cloudflare")
+        || lower_html.contains("attention required")
+        || lower_html.contains("captcha")
+        || lower_html.contains("verify you are human")
+        || lower_html.contains("access denied");
+
+    tracing::info!(
+        "SoundCloud homepage body: bytes={}, html_document={}, cloudflare_or_block_page_marker={}",
+        html.len(),
+        lower_html.contains("<html") || lower_html.contains("<!doctype html"),
+        looks_like_block_page
+    );
+
+    if !status.is_success() {
+        tracing::warn!(
+            "SoundCloud homepage returned non-success HTTP status {}; body length={}",
+            status,
+            html.len()
+        );
+    }
+    if looks_like_block_page {
+        tracing::warn!(
+            "SoundCloud homepage may be a Cloudflare/anti-bot block page; inspect status and response markers"
+        );
+    }
 
     if let Some(cid) = extract_client_id_from_hydration(&html) {
+        tracing::info!("SoundCloud client_id extracted from homepage hydration");
         return Ok(cid);
     }
+    tracing::warn!(
+        "SoundCloud hydration extraction failed; falling back to JavaScript assets"
+    );
 
-    // Fallback to scanning the last few JS asset bundles (where SoundCloud keeps config).
     let scripts = extract_asset_script_urls(&html);
-    for script_url in scripts.into_iter().rev().take(6) {
-        let Ok(resp) = client.get(&script_url).send().await else {
-            continue;
-        };
-        let Ok(js) = resp.text().await else {
-            continue;
-        };
-        if let Some(cid) = extract_client_id_from_js(&js) {
-            return Ok(cid);
-        }
+    tracing::info!(
+        "SoundCloud homepage JavaScript asset URLs found: {}",
+        scripts.len()
+    );
+    if scripts.is_empty() {
+        tracing::warn!(
+            "No matching SoundCloud JavaScript asset URLs found in homepage HTML"
+        );
     }
 
+    let mut attempted = 0usize;
+    for script_url in scripts.into_iter().rev().take(6) {
+        attempted += 1;
+        let host = reqwest::Url::parse(&script_url)
+            .ok()
+            .and_then(|u| u.host_str().map(str::to_string))
+            .unwrap_or_else(|| "unknown".to_string());
+
+        let response = match client.get(&script_url).send().await {
+            Ok(response) => response,
+            Err(e) => {
+                tracing::warn!(
+                    "SoundCloud JS asset request failed (host={}, network/proxy): {}",
+                    host,
+                    e
+                );
+                continue;
+            }
+        };
+
+        let js_status = response.status();
+        tracing::info!(
+            "SoundCloud JS asset response: host={}, status={}",
+            host,
+            js_status
+        );
+        if !js_status.is_success() {
+            tracing::warn!(
+                "Skipping SoundCloud JS asset due to non-success HTTP status: host={}, status={}",
+                host,
+                js_status
+            );
+            continue;
+        }
+
+        let js = match response.text().await {
+            Ok(js) => js,
+            Err(e) => {
+                tracing::warn!(
+                    "Failed to read SoundCloud JS asset body (host={}): {}",
+                    host,
+                    e
+                );
+                continue;
+            }
+        };
+
+        let contains_client_id_marker = js.contains("client_id");
+        tracing::info!(
+            "SoundCloud JS asset body: host={}, bytes={}, contains_client_id_marker={}",
+            host,
+            js.len(),
+            contains_client_id_marker
+        );
+
+        if let Some(cid) = extract_client_id_from_js(&js) {
+            tracing::info!(
+                "SoundCloud client_id extracted successfully from JS asset (host={})",
+                host
+            );
+            return Ok(cid);
+        }
+        tracing::debug!(
+            "No usable client_id found in this SoundCloud JS asset (host={})",
+            host
+        );
+    }
+
+    tracing::error!(
+        "SoundCloud client_id extraction failed: hydration unavailable; JS assets found/attempted={}/{}",
+        scripts.len(),
+        attempted
+    );
     Err("Could not extract SoundCloud client_id from homepage".to_string())
 }
 
