@@ -22,7 +22,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: windows-exe-${{ github.ref }}
+  group: windows-exe-\${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -34,12 +34,12 @@ jobs:
       - name: Checkout source
         uses: actions/checkout@v7
         with:
-          ref: ${{ github.event_name == 'push' && github.ref_name == 'main' && 'feat/chinese-ui' || github.event.inputs.source_ref || github.ref }}
+          ref: \${{ github.event_name == 'push' && github.ref_name == 'main' && 'feat/chinese-ui' || github.event.inputs.source_ref || github.ref }}
 
       - name: Configure MSVC and Windows SDK
         shell: pwsh
         run: |
-          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $vswhere = "\${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
           if (!(Test-Path $vswhere)) { throw "vswhere.exe not found: $vswhere" }
 
           $vsPath = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
@@ -48,11 +48,18 @@ jobs:
           $devCmd = Join-Path $vsPath "Common7\Tools\VsDevCmd.bat"
           if (!(Test-Path $devCmd)) { throw "VsDevCmd.bat not found: $devCmd" }
 
-          $envLines = & cmd.exe /s /c "`"$devCmd`" -arch=x64 -host_arch=x64 >nul && set"
+          $envLines = & cmd.exe /s /c "\`"$devCmd\`" -arch=x64 -host_arch=x64 >nul && set"
           if ($LASTEXITCODE -ne 0) { throw "VsDevCmd.bat failed with exit code $LASTEXITCODE" }
 
           foreach ($line in $envLines) {
-            if ($line -match '^([^=]+)=(.*)
+            $separator = $line.IndexOf('=')
+            if ($separator -gt 0) {
+              $name = $line.Substring(0, $separator)
+              $value = $line.Substring($separator + 1)
+              "$name=$value" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+            }
+          }
+
       - name: Install Rust stable
         uses: dtolnay/rust-toolchain@stable
         with:
@@ -67,7 +74,7 @@ jobs:
         working-directory: desktop
         shell: pwsh
         env:
-          SOUNDCLOUD_RUST_OAUTH_GATEWAY: ${{ vars.SOUNDCLOUD_RUST_OAUTH_GATEWAY || 'https://motlysuana.org' }}
+          SOUNDCLOUD_RUST_OAUTH_GATEWAY: \${{ vars.SOUNDCLOUD_RUST_OAUTH_GATEWAY || 'https://motlysuana.org' }}
         run: |
           cargo build --release --locked --target x86_64-pc-windows-msvc
           if ($LASTEXITCODE -ne 0) { throw "Cargo build failed with exit code $LASTEXITCODE" }
@@ -89,52 +96,6 @@ jobs:
 
       - name: Upload Windows x64 EXE ZIP
         uses: actions/upload-artifact@v7
-        with:
-          name: MotlySCL-Windows-x64
-          path: MotlySCL-Windows-x64.zip
-          if-no-files-found: error
-          retention-days: 14
-) {
-              "$($matches[1])=$($matches[2])" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-            }
-          }
-
-      - name: Install Rust stable
-        uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: x86_64-pc-windows-msvc
-
-      - name: Cache Cargo dependencies
-        uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: desktop -> target
-
-      - name: Build optimized Windows x64 EXE
-        working-directory: desktop
-        shell: pwsh
-        env:
-          SOUNDCLOUD_RUST_OAUTH_GATEWAY: ${{ vars.SOUNDCLOUD_RUST_OAUTH_GATEWAY || 'https://motlysuana.org' }}
-        run: |
-          cargo build --release --locked --target x86_64-pc-windows-msvc
-          if ($LASTEXITCODE -ne 0) { throw "Cargo build failed with exit code $LASTEXITCODE" }
-
-          $exe = "target/x86_64-pc-windows-msvc/release/motly-scl.exe"
-          if (!(Test-Path $exe)) { throw "Build output not found: $exe" }
-          Get-Item $exe | Format-List Name, Length, LastWriteTime
-
-      - name: Package portable EXE
-        shell: pwsh
-        run: |
-          New-Item -ItemType Directory -Force -Path dist | Out-Null
-          Copy-Item "desktop/target/x86_64-pc-windows-msvc/release/motly-scl.exe" "dist/motly-scl.exe"
-          Copy-Item "LICENSE" "dist/LICENSE"
-          Copy-Item "THIRD_PARTY_NOTICES.md" "dist/THIRD_PARTY_NOTICES.md"
-          Compress-Archive -Path "dist/*" -DestinationPath "MotlySCL-Windows-x64.zip" -Force
-          Get-FileHash "dist/motly-scl.exe" -Algorithm SHA256
-          Get-Item "MotlySCL-Windows-x64.zip" | Format-List Name, Length
-
-      - name: Upload Windows x64 EXE ZIP
-        uses: actions/upload-artifact@v4
         with:
           name: MotlySCL-Windows-x64
           path: MotlySCL-Windows-x64.zip
